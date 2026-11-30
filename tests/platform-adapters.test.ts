@@ -264,7 +264,8 @@ describe("status publication runtimes", () => {
       const revision = await db.prepare("SELECT revision, promoted_at FROM status_snapshot_revisions ORDER BY revision DESC LIMIT 1")
         .first<{ revision: number; promoted_at: string | null }>();
       expect(revision?.promoted_at).toBeTruthy();
-      expect(await cache.get("status:snapshot:published", "json")).toMatchObject({ revision: revision?.revision });
+      expect(await cache.get("status:snapshot:slot-a", "json")).toMatchObject({ revision: revision?.revision });
+      expect(await cache.get("status:snapshot:published", "json")).toBeNull();
       expect(await running.listDurableObjectIds("STATUS_PUBLICATION")).toHaveLength(1);
 
       const response = await running.fetch("/api/v1/components.json");

@@ -180,6 +180,10 @@ For Alertmanager or Grafana, configure a relay that sends signed firing and reso
 
 ## Operations
 
+On Cloudflare, KV serves the two most recent public snapshots using `status:snapshot:slot-a` and `status:snapshot:slot-b`. Availability history, incidents, and maintenance records live in D1.
+
+When upgrading an existing Worker, wait for both KV slots to contain valid snapshots and verify the public history. Then remove the old snapshot keys from that instance's KV namespace. These are the versioned `status:snapshot:r-…` or `status:snapshot:v-…` keys and the old `status:snapshot:published`, `status:snapshot:current`, and `status:snapshot:unknown` keys, if present. Keep both slots and all other keys. Releases before the two-slot format need the old keys to serve the page immediately after a rollback. [Cloudflare KV commands](https://developers.cloudflare.com/workers/wrangler/commands/kv/)
+
 | Route | Use |
 | --- | --- |
 | `/` | Service status and quarterly availability strips |

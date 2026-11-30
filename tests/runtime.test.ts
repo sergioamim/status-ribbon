@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { D1Database, D1PreparedStatement, Env } from "../src/runtime";
-import { advanceTemporalState, buildCanonicalSnapshot, createComponent, createIncident, createOverride, ingestAlertObservation, publishSnapshot, recordObservation, retainRawObservations, rollupCurrentDay, runScheduledProbes, sanitizeSnapshot, transitionIncident, unknownSnapshot, withFreshness } from "../src/runtime";
+import { advanceTemporalState, buildCanonicalSnapshot, createComponent, createIncident, createOverride, ingestAlertObservation, loadSnapshot, publishSnapshot, recordObservation, retainRawObservations, rollupCurrentDay, runScheduledProbes, sanitizeSnapshot, transitionIncident, unknownSnapshot, withFreshness } from "../src/runtime";
 
 type FakeOptions = {
   first?: unknown[];
@@ -235,4 +235,55 @@ describe("status incident and scheduled reconciliation", () => {
     expect(batches).toHaveLength(1);
     expect(queries).toContainEqual(expect.stringContaining("ON CONFLICT(component_id, day) DO UPDATE"));
   });
+});
+
+it("migrates the last public snapshot and rotates only the two fixed KV slots", async () => {
+  const cache = new Map<string, string>();
+  const env = {
+    STATUS_PUBLICATION: {},
+    STATUS_SNAPSHOTS: {
+      get: async (key: string, type?: "text" | "json") => {
+        const value = cache.get(key);
+        return value == null ? null : type === "json" ? JSON.parse(value) : value;
+      },
+      put: async (key: string, value: string) => { cache.set(key, value); },
+    },
+  } as unknown as Env;
+  const generatedAt = "2026-07-21T12:00:00.000Z";
+  const base = { freshness: "fresh" as const, generatedAt, globalState: null, components: [], rollups: [], activeIncidents: [], maintenances: [], history: [] };
+  const at = (revision: number) => ({ ...base, revision, version: `r-${revision}-${generatedAt}` });
+  const promoted = (revision: number) => ({ revision, promotedAt: new Date().toISOString() });
+  const [first, second] = ["status:snapshot:slot-a", "status:snapshot:slot-b"];
+  const slots = () => [first, second].map(key => JSON.parse(cache.get(key)!).revision);
+
+  cache.set("status:snapshot:published", JSON.stringify({ head: at(1).version, previous: null, revision: 1 }));
+  cache.set(`status:snapshot:${at(1).version}`, JSON.stringify(at(1)));
+  expect((await loadSnapshot(env))?.revision).toBe(1);
+  await publishSnapshot(env, at(2), promoted(1));
+  expect(slots()).toEqual([1, 2]);
+  await publishSnapshot(env, at(3), promoted(2));
+  expect(slots()).toEqual([3, 2]);
+  await publishSnapshot(env, at(3), promoted(2));
+  await publishSnapshot(env, at(2), promoted(3));
+  expect(slots()).toEqual([3, 2]);
+  expect(cache.size).toBe(4); // two migrated slots and the two untouched legacy keys
+
+  const head = cache.get(first)!;
+  cache.delete(first);
+  expect((await loadSnapshot(env))?.revision).toBe(2);
+  await expect(publishSnapshot(env, at(4), promoted(3))).rejects.toThrow("behind D1");
+  expect(cache.has(first)).toBe(false);
+  cache.set(first, head);
+
+  const put = env.STATUS_SNAPSHOTS.put;
+  env.STATUS_SNAPSHOTS.put = async () => { throw new Error("temporary KV failure"); };
+  await expect(publishSnapshot(env, at(4), promoted(3))).rejects.toThrow("temporary KV failure");
+  expect(slots()).toEqual([3, 2]);
+  env.STATUS_SNAPSHOTS.put = put;
+  await publishSnapshot(env, at(4), promoted(3));
+  expect(slots()).toEqual([3, 4]);
+
+  cache.delete(second);
+  await publishSnapshot(env, at(5), { revision: 4, promotedAt: generatedAt });
+  expect(slots()).toEqual([3, 5]);
 });

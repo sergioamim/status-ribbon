@@ -694,7 +694,10 @@ export async function runScheduledProbes(
 
 const currentSnapshotKey = "status:snapshot:current";
 const publicationPointerKey = "status:snapshot:published";
+const snapshotSlots = ["status:snapshot:slot-a", "status:snapshot:slot-b"] as const;
+const snapshotReplicationGraceMs = 120_000;
 type SnapshotPointer = { head: string; previous: string | null; revision?: number };
+type PromotedRevision = { revision: number; promotedAt: string };
 
 function isSnapshot(value: PublicStatusSnapshot | null): value is PublicStatusSnapshot {
   return !!value && typeof value.version === "string" && typeof value.generatedAt === "string"
@@ -702,8 +705,24 @@ function isSnapshot(value: PublicStatusSnapshot | null): value is PublicStatusSn
     && Array.isArray(value.activeIncidents) && Array.isArray(value.maintenances);
 }
 
-export async function loadSnapshot(env: Env): Promise<PublicStatusSnapshot | null> {
-  const cache = env.STATUS_SNAPSHOTS;
+async function loadSnapshotSlot(cache: KvNamespace, tolerateReadFailure: boolean) {
+  const slots = await Promise.all(snapshotSlots.map(async key => {
+    const read = cache.get<string>(key, "text");
+    const raw = await (tolerateReadFailure ? read.catch(() => null) : read);
+    try {
+      const snapshot = raw === null ? null : JSON.parse(raw);
+      return isSnapshot(snapshot) ? { key, snapshot } : null;
+    } catch {
+      return null;
+    }
+  }));
+  return slots.filter(slot => slot !== null).sort((a, b) =>
+    (b.snapshot.revision ?? -1) - (a.snapshot.revision ?? -1)
+    || b.snapshot.generatedAt.localeCompare(a.snapshot.generatedAt),
+  )[0];
+}
+
+async function loadLegacySnapshot(cache: KvNamespace): Promise<PublicStatusSnapshot | null> {
   const pointer = await cache.get<SnapshotPointer>(publicationPointerKey, "json").catch(() => null);
   if (pointer && typeof pointer.head === "string") {
     for (const version of [pointer.head, pointer.previous]) {
@@ -716,11 +735,38 @@ export async function loadSnapshot(env: Env): Promise<PublicStatusSnapshot | nul
   return isSnapshot(snapshot) ? snapshot : null;
 }
 
+export async function loadSnapshot(env: Env): Promise<PublicStatusSnapshot | null> {
+  const cache = env.STATUS_SNAPSHOTS;
+  if (env.STATUS_PUBLICATION) {
+    const retained = await loadSnapshotSlot(cache, true);
+    if (retained) return retained.snapshot;
+  }
+  return loadLegacySnapshot(cache);
+}
+
 export const sanitizeSnapshot = sanitizePublicSnapshot;
 
-export async function publishSnapshot(env: Env, snapshot: PublicStatusSnapshot): Promise<void> {
+export async function publishSnapshot(env: Env, snapshot: PublicStatusSnapshot, latestPromoted?: PromotedRevision | null): Promise<void> {
   const sanitized = sanitizeSnapshot(snapshot);
   const cache = env.STATUS_SNAPSHOTS;
+  if (env.STATUS_PUBLICATION) {
+    const retained = await loadSnapshotSlot(cache, false);
+    const current = retained?.snapshot ?? await loadLegacySnapshot(cache);
+    const currentRevision = current?.revision ?? -1;
+    if (latestPromoted && currentRevision < latestPromoted.revision &&
+        Date.now() - Date.parse(latestPromoted.promotedAt) < snapshotReplicationGraceMs) {
+      // The writer may briefly see stale KV values after a successful promotion.
+      // Defer rotation briefly. If the cache was lost, rebuild it from D1.
+      throw new Error("Published snapshot slots are behind D1");
+    }
+    if (current?.version === sanitized.version || (sanitized.revision != null && currentRevision >= sanitized.revision)) return;
+
+    const [first, second] = snapshotSlots;
+    if (!retained && current) await cache.put(first, JSON.stringify(current));
+    const next = retained?.key === first || (!retained && current) ? second : first;
+    await cache.put(next, JSON.stringify(sanitized));
+    return;
+  }
   if (snapshot.revision == null) {
     await cache.put(`status:snapshot:${sanitized.version}`, JSON.stringify(sanitized));
     await cache.put(currentSnapshotKey, sanitized.version);

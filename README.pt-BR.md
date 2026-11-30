@@ -180,6 +180,10 @@ Para o Alertmanager ou o Grafana, configure um intermediário que envie eventos 
 
 ## Operação
 
+Na Cloudflare, o KV serve os dois snapshots públicos mais recentes pelas chaves `status:snapshot:slot-a` e `status:snapshot:slot-b`. O histórico de disponibilidade, os incidentes e as manutenções ficam no D1.
+
+Ao atualizar um Worker existente, aguarde até que as duas chaves tenham snapshots válidos e confira o histórico público. Em seguida, remova as chaves de snapshots do formato anterior do namespace KV dessa instância. Elas incluem as versões `status:snapshot:r-…` ou `status:snapshot:v-…` e as chaves `status:snapshot:published`, `status:snapshot:current` e `status:snapshot:unknown`, se existirem. Preserve as duas chaves atuais e todas as demais. Versões do Worker anteriores ao formato de duas chaves dependem das chaves antigas para servir a página imediatamente após um rollback. [Comandos do KV](https://developers.cloudflare.com/workers/wrangler/commands/kv/)
+
 | Rota | Finalidade |
 | --- | --- |
 | `/` | Status dos serviços e barras de disponibilidade trimestral |

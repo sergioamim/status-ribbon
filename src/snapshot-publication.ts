@@ -30,7 +30,11 @@ async function reconcile(env: Env) {
     if ((await latestRevision(env))?.revision !== row.revision) continue;
 
     const oldest = await pendingPublication(env);
-    await publishSnapshot(env, { ...snapshot, version: "r-" + row.revision + "-" + snapshot.generatedAt, revision: row.revision });
+    const latestPromoted = env.STATUS_PUBLICATION
+      ? await db.prepare("SELECT revision, promoted_at AS promotedAt FROM status_snapshot_revisions WHERE promoted_at IS NOT NULL ORDER BY revision DESC LIMIT 1")
+        .first<{ revision: number; promotedAt: string }>()
+      : null;
+    await publishSnapshot(env, { ...snapshot, version: "r-" + row.revision + "-" + snapshot.generatedAt, revision: row.revision }, latestPromoted);
     const lagSeconds = (Date.now() - Date.parse(oldest?.createdAt ?? row.createdAt)) / 1000;
     const configured = Number(env.STATUS_PROPAGATION_TARGET_SECONDS ?? "120");
     const targetSeconds = Number.isFinite(configured) && configured > 0 ? configured : 120;
