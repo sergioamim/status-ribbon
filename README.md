@@ -178,6 +178,20 @@ The default availability policy uses confirmed observations. A gap in coverage a
 
 For Alertmanager or Grafana, configure a relay that sends signed firing and resolved events using the [StatusRibbon ingestion contract](src/worker.tsx). For alert-only components, the relay also needs to send periodic coverage confirmations so the page can measure availability while alerts are quiet. Manual components can receive a time-bounded confirmation from the Admin Studio.
 
+## Install the PWA and receive outage alerts
+
+Open the public status page in your browser and install it from the browser menu. On iPhone and iPad (iOS or iPadOS 16.4+), open it in Safari, choose **Add to Home Screen**, and launch it from the new icon. In the installed app, tap **Enable alerts** and allow notifications. **Disable alerts** removes the subscription for that device.
+
+To enable Web Push on your HTTPS instance, apply pending migrations and generate a VAPID secret file outside the repository:
+
+```sh
+node scripts/generate-web-push-secret.mjs https://status.example.com /secure/status-push.json
+```
+
+For Workers, pass the file to `wrangler versions upload --secrets-file` and promote the candidate version. For Docker or Node, set `STATUS_WEB_PUSH_VAPID` to the JSON string under that key in the generated file using your private environment configuration. Keep the same key pair across deployments. Rotating it can require users to subscribe again.
+
+New confirmed partial or major outages in public services are broadcast to opted-in devices. Touching the notification opens the public page.
+
 ## Operations
 
 On Cloudflare, KV serves the two most recent public snapshots using `status:snapshot:slot-a` and `status:snapshot:slot-b`. Availability history, incidents, and maintenance records live in D1.

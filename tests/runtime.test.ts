@@ -263,8 +263,8 @@ it("migrates the last public snapshot and rotates only the two fixed KV slots", 
   expect(slots()).toEqual([1, 2]);
   await publishSnapshot(env, at(3), promoted(2));
   expect(slots()).toEqual([3, 2]);
-  await publishSnapshot(env, at(3), promoted(2));
-  await publishSnapshot(env, at(2), promoted(3));
+  await expect(publishSnapshot(env, { ...at(3), version: "retry-3" }, promoted(2))).resolves.toMatchObject({ version: at(3).version });
+  await expect(publishSnapshot(env, at(2), promoted(3))).resolves.toMatchObject({ revision: 3 });
   expect(slots()).toEqual([3, 2]);
   expect(cache.size).toBe(4); // two migrated slots and the two untouched legacy keys
 

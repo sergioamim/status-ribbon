@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import type { PublicBrand, PublicStatusSnapshot, StatusComponent, StatusState } from "./contracts";
 import { copy, formatMonth, formatTime, safeTimeZone, stateLabel, type Locale } from "./core/presentation";
+import { pwaCopy } from "./core/pwa-copy";
 import { statusCss } from "./core/status-style";
 import { PublicApiDocumentation } from "./public-api-view";
 import { AvailabilityChart } from "./public-chart";
@@ -38,8 +39,8 @@ function Header({ brand, route, adminEmail }: { brand: PublicBrand; route: Publi
   </div></header>;
 }
 
-export function StatusDocument({ brand = defaultBrand, route, title, noindex, children, revision, adminEmail, publicOverview }: {
-  brand?: PublicBrand; route: PublicPageRoute; title: string; noindex: boolean; children: ReactNode; revision?: string; adminEmail?: string; publicOverview?: boolean;
+export function StatusDocument({ brand = defaultBrand, route, title, noindex, children, revision, adminEmail, publicOverview, installable }: {
+  brand?: PublicBrand; route: PublicPageRoute; title: string; noindex: boolean; children: ReactNode; revision?: string; adminEmail?: string; publicOverview?: boolean; installable?: boolean;
 }) {
   const t = copy(brand.locale);
   const colors = Object.fromEntries(publicColorKeys.flatMap((key) => {
@@ -51,6 +52,8 @@ export function StatusDocument({ brand = defaultBrand, route, title, noindex, ch
     <head><meta charSet="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
       {noindex ? <meta name="robots" content="noindex, nofollow" /> : null}
       {revision ? <meta name="status-revision" content={revision} /> : null}
+      {installable ? <><link rel="manifest" href="/status.webmanifest" />
+        <link rel="apple-touch-icon" href="/brand/status-pwa-180.png" sizes="180x180" /></> : null}
       <title>{`${title} | ${brand.name}`}</title><style>{statusCss}</style>
     </head>
     <body className={publicOverview ? "status-overview" : undefined}><a className="skip-link" href="#status-main">{t.skip}</a><Header brand={brand} route={route} adminEmail={adminEmail} />
@@ -130,7 +133,16 @@ function StatusOverview({ snapshot, presentation }: { snapshot: PublicStatusSnap
     </section>;
 }
 
-function Home({ snapshot, presentation }: { snapshot: PublicStatusSnapshot; presentation: Presentation }) {
+function AppUpdates({ locale, pushEnabled }: { locale: Locale; pushEnabled: boolean }) {
+  const t = pwaCopy(locale);
+  return <section className="status-pwa" data-status-pwa data-push-enabled={pushEnabled} aria-labelledby="status-pwa-title">
+    <div><h2 id="status-pwa-title">{t.label}</h2>
+      <p className="meta" id="status-pwa-message" data-pwa-message role="status" tabIndex={-1}>{t.installOther}</p></div>
+    <button type="button" className="pwa-action" data-pwa-action aria-describedby="status-pwa-message" hidden>{t.activate}</button>
+  </section>;
+}
+
+function Home({ snapshot, presentation, pushEnabled }: { snapshot: PublicStatusSnapshot; presentation: Presentation; pushEnabled: boolean }) {
   const { locale } = presentation;
   const t = copy(locale);
   const notices = recentNotices(snapshot);
@@ -138,6 +150,7 @@ function Home({ snapshot, presentation }: { snapshot: PublicStatusSnapshot; pres
   const upcoming = snapshot.maintenances.map(({ id, title, state, startsAt, componentSlugs }) => ({ kind: "MAINTENANCE" as const, id, title, state, occurredAt: startsAt, componentSlugs }));
   return <>
     <StatusOverview snapshot={snapshot} presentation={presentation} />
+    <AppUpdates locale={locale} pushEnabled={pushEnabled} />
     {active.length ? <section className="section-block" aria-labelledby="active-incidents"><h2 id="active-incidents">{t.incidents}</h2><EventList events={active} snapshot={snapshot} presentation={presentation} /></section> : null}
     <HomeComponents snapshot={snapshot} locale={locale} />
     {upcoming.length ? <section className="section-block" aria-labelledby="scheduled-maintenance"><h2 id="scheduled-maintenance">{t.upcoming}</h2><EventList events={upcoming} snapshot={snapshot} presentation={presentation} /></section> : null}
@@ -212,7 +225,7 @@ function History({ snapshot, presentation, window }: { snapshot: PublicStatusSna
   </>;
 }
 
-export function PublicPage({ snapshot: incoming, noindex, route = { kind: "home" } }: { snapshot: PublicStatusSnapshot; noindex: boolean; route?: PublicPageRoute }) {
+export function PublicPage({ snapshot: incoming, noindex, route = { kind: "home" }, pushEnabled = false }: { snapshot: PublicStatusSnapshot; noindex: boolean; route?: PublicPageRoute; pushEnabled?: boolean }) {
   const snapshot = sanitizePublicSnapshot(incoming);
   const brand = snapshot.brand ?? defaultBrand;
   const presentation = { locale: brand.locale, timeZone: safeTimeZone(brand.timezone) };
@@ -221,7 +234,7 @@ export function PublicPage({ snapshot: incoming, noindex, route = { kind: "home"
   let content: ReactNode = <header className="page-heading"><h1>{title}</h1><p>{t.notFoundText}</p><a className="crumb" href="/">{t.back}</a></header>;
   if (route.kind === "home") {
     title = t.status;
-    content = <Home snapshot={snapshot} presentation={presentation} />;
+    content = <Home snapshot={snapshot} presentation={presentation} pushEnabled={pushEnabled} />;
   } else if (route.kind === "history-month") {
     const period = historyMonth(snapshot.generatedAt, route.month, presentation.timeZone);
     if (period) {
@@ -242,7 +255,7 @@ export function PublicPage({ snapshot: incoming, noindex, route = { kind: "home"
     content = <PublicApiDocumentation locale={brand.locale} />;
   }
   const historicalRoute = route.kind === "history" || route.kind === "history-month" || route.kind === "incident" || route.kind === "maintenance";
-  return <StatusDocument brand={brand} route={route} title={title} noindex={noindex} revision={snapshot.version} publicOverview={route.kind === "home" || route.kind === "history" || route.kind === "history-month"}>
+  return <StatusDocument brand={brand} route={route} title={title} noindex={noindex} revision={snapshot.version} installable={route.kind !== "not-found"} publicOverview={route.kind === "home" || route.kind === "history" || route.kind === "history-month"}>
     {historicalRoute && route.kind !== "history-month" && snapshot.freshness === "stale" ? <aside className="freshness-notice" aria-label={t.snapshotAt}>
       <p>{t.stale}</p><time dateTime={snapshot.generatedAt}>{formatTime(snapshot.generatedAt, brand.locale, presentation.timeZone)}</time>
     </aside> : null}

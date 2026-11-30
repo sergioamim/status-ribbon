@@ -6,6 +6,7 @@ const usage = `Uso: STATUS_SMOKE_ORIGIN=https://status.example.test node scripts
 
 Variáveis opcionais:
   STATUS_SMOKE_EXPECT_COMPONENT  slug de componente que deve aparecer no snapshot
+  STATUS_SMOKE_EXPECT_PUSH       1 para verificar configuração pública de Web Push
 `;
 
 if (process.argv.includes("--help")) {
@@ -58,6 +59,20 @@ async function main() {
     `A rota administrativa não redirecionou para um fluxo protegido (HTTP ${adminResponse.status}).`);
   const protectedResponse = await fetch(url("/admin/api/bootstrap"), { redirect: "manual" });
   assert(protectedResponse.status === 401, `A API administrativa retornou HTTP ${protectedResponse.status}, esperado 401.`);
+
+  if (process.env.STATUS_SMOKE_EXPECT_PUSH === "1") {
+    const [manifestResponse, worker, configResponse] = await Promise.all(
+      ["/status.webmanifest", "/status-sw.js", "/api/v1/push/config"].map(path => fetch(url(path))),
+    );
+    assert(publicHtml.includes('href="/status.webmanifest"') && publicHtml.includes('data-push-enabled="true"'), "O SSR não anuncia a instalação e os avisos.");
+    assert(manifestResponse.ok && manifestResponse.headers.get("content-type")?.includes("json"), "Manifesto PWA inválido.");
+    const manifest = await manifestResponse.json();
+    assert(manifest.start_url === "/" && manifest.display === "standalone" && manifest.icons?.length >= 2, "Manifesto sem instalação da página pública.");
+    assert(worker.ok && worker.headers.get("content-type")?.includes("javascript") && (await worker.text()).includes("notificationclick"), "Service worker de avisos indisponível.");
+    const config = await configResponse.json();
+    assert(configResponse.ok && configResponse.headers.get("cache-control") === "no-store" && config.enabled === true && /^[\w-]{87}$/.test(config.publicKey), "Configuração pública de Web Push inválida.");
+    assert(Object.keys(config).every(key => ["enabled", "publicKey"].includes(key)), "A configuração pública expõe campos inesperados.");
+  }
 
   process.stdout.write(`Smoke do Status aprovado para ${origin.origin}.\n`);
 }

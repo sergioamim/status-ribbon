@@ -38,6 +38,7 @@ export interface Env {
   STATUS_PREVIEW_ACCESS_TOKEN?: string;
   STATUS_LOCAL_BOOTSTRAP?: string;
   STATUS_TOTP_ENCRYPTION_KEY?: string;
+  STATUS_WEB_PUSH_VAPID?: string;
   STATUS_CONFIG?: string;
   STATUS_PUBLICATION?: PublicationNamespace;
   STATUS_PUBLIC_RATE_LIMIT?: RateLimitBinding;
@@ -746,7 +747,12 @@ export async function loadSnapshot(env: Env): Promise<PublicStatusSnapshot | nul
 
 export const sanitizeSnapshot = sanitizePublicSnapshot;
 
-export async function publishSnapshot(env: Env, snapshot: PublicStatusSnapshot, latestPromoted?: PromotedRevision | null): Promise<void> {
+export async function publishSnapshot(
+  env: Env,
+  snapshot: PublicStatusSnapshot,
+  latestPromoted?: PromotedRevision | null,
+  beforeAdvance?: (current: PublicStatusSnapshot) => Promise<void>,
+): Promise<PublicStatusSnapshot> {
   const sanitized = sanitizeSnapshot(snapshot);
   const cache = env.STATUS_SNAPSHOTS;
   if (env.STATUS_PUBLICATION) {
@@ -759,24 +765,33 @@ export async function publishSnapshot(env: Env, snapshot: PublicStatusSnapshot, 
       // Defer rotation briefly. If the cache was lost, rebuild it from D1.
       throw new Error("Published snapshot slots are behind D1");
     }
-    if (current?.version === sanitized.version || (sanitized.revision != null && currentRevision >= sanitized.revision)) return;
+    if (current && (current.version === sanitized.version || (sanitized.revision != null && currentRevision >= sanitized.revision))) return current;
+    if (current && beforeAdvance && currentRevision > (latestPromoted?.revision ?? 0)) {
+      await beforeAdvance(current);
+    }
 
     const [first, second] = snapshotSlots;
     if (!retained && current) await cache.put(first, JSON.stringify(current));
     const next = retained?.key === first || (!retained && current) ? second : first;
     await cache.put(next, JSON.stringify(sanitized));
-    return;
+    return sanitized;
   }
   if (snapshot.revision == null) {
     await cache.put(`status:snapshot:${sanitized.version}`, JSON.stringify(sanitized));
     await cache.put(currentSnapshotKey, sanitized.version);
-    return;
+    return sanitized;
   }
   const current = await cache.get<SnapshotPointer>(publicationPointerKey, "json");
-  if (current?.revision != null && current.revision >= snapshot.revision) return;
+  if (current?.revision != null && (current.revision >= snapshot.revision || (beforeAdvance && current.revision > (latestPromoted?.revision ?? 0)))) {
+    const published = await cache.get<PublicStatusSnapshot>(`status:snapshot:${current.head}`, "json");
+    if (!isSnapshot(published) || published.version !== current.head) throw new Error("Published snapshot is unavailable");
+    if (current.revision >= snapshot.revision) return published;
+    await beforeAdvance?.(published);
+  }
   const previous = current?.head ?? await cache.get<string>(currentSnapshotKey, "text");
   await cache.put(`status:snapshot:${sanitized.version}`, JSON.stringify(sanitized));
   await cache.put(publicationPointerKey, JSON.stringify({ head: sanitized.version, previous, revision: snapshot.revision }));
+  return sanitized;
 }
 
 export function withFreshness(snapshot: PublicStatusSnapshot, stalenessSeconds: number, now = Date.now()): PublicStatusSnapshot {

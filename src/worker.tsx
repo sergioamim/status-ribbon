@@ -41,6 +41,8 @@ import { PROBE_TIMEOUT_MIN_MS, PROBE_TIMEOUT_MAX_MS, isSafeProbe } from "./probe
 import { confirmSignalCoverage, ingestAlertOccurrence } from "./signal-store";
 import { cloudflareScheduler } from "./adapters/cloudflare/bindings";
 import { pendingPublication, queuePublicSnapshot, reconcilePublicSnapshot } from "./snapshot-publication";
+import { handlePushEndpoint } from "./push-subscriptions";
+import { getPushVapid } from "./web-push";
 
 export { StatusPublication } from "./snapshot-publication";
 
@@ -448,7 +450,20 @@ const statusWorker = {
       if (["POST", "PUT", "PATCH"].includes(request.method) && !url.pathname.startsWith("/admin/api/git/") && Number(request.headers.get("Content-Length") ?? "0") > MAX_BODY_BYTES) return error(requestId, 413, "BODY_TOO_LARGE", "A solicitação excede o limite permitido.");
       if (isStaticAsset(url.pathname)) {
         const asset = await env.ASSETS.fetch(request);
-        if (asset.status !== 404) return asset;
+        if (asset.status !== 404) {
+          if (url.pathname !== "/status-sw.js") return asset;
+          const headers = new Headers(asset.headers);
+          headers.set("Cache-Control", "no-cache");
+          headers.delete("Expires");
+          return new Response(asset.body, { status: asset.status, headers });
+        }
+      }
+      if (url.pathname.startsWith("/api/v1/push/")) {
+        const response = await handlePushEndpoint(request, env);
+        const headers = new Headers(response.headers);
+        new Headers(headersFor(request, true)).forEach((value, key) => headers.set(key, value));
+        headers.set("Cache-Control", "no-store");
+        return new Response(response.body, { status: response.status, headers });
       }
       const clientIp = request.headers.get("CF-Connecting-IP") ?? "anonymous";
       const api = request.method === "GET" ? matchPublicApi(url.pathname) : null;
@@ -533,7 +548,8 @@ const statusWorker = {
       const current = await currentSnapshot(env, requestId);
       const route = resolvePublicPage(current.snapshot, matchPublicPage(url.pathname));
       logOperation(requestId, "status.ssr", "ok", startedAt, { freshness: current.snapshot.freshness, snapshotSource: current.source });
-      return new Response(renderPage(<PublicPage snapshot={current.snapshot} noindex={noindex || route.kind === "not-found"} route={route} />), {
+      const pushEnabled = route.kind === "home" && getPushVapid(env) !== null;
+      return new Response(renderPage(<PublicPage snapshot={current.snapshot} noindex={noindex || route.kind === "not-found"} route={route} pushEnabled={pushEnabled} />), {
         status: route.kind === "not-found" ? 404 : 200,
         headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=30, stale-while-revalidate=60", ...headersFor(request, noindex) },
       });

@@ -6,6 +6,8 @@ import { parseStatusConfig, seedStatusConfig, MAX_STATUS_CONFIG_BYTES } from "..
 import { seedIncidentFiles } from "../../admin-content";
 import type { Env } from "../../runtime";
 import { queuePublicSnapshot, reconcilePublicSnapshot } from "../../snapshot-publication";
+import { drainPendingPush } from "../../push-broadcast";
+import { getPushVapid } from "../../web-push";
 import worker from "../../worker";
 import { nodeProbeFetch } from "./probe-transport";
 import { SingleFlightScheduler } from "./scheduler";
@@ -151,6 +153,7 @@ async function main(): Promise<void> {
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   const database = new SqliteStorageAdapter(join(dataDir, "status.sqlite"));
   const scheduler = new SingleFlightScheduler();
+  const pushScheduler = new SingleFlightScheduler();
   try {
     database.migrate(resolve("migrations"));
     if (configYaml !== undefined) await seedStatusConfig(database, config);
@@ -169,6 +172,7 @@ async function main(): Promise<void> {
       STATUS_PREVIEW_ACCESS_TOKEN: process.env.STATUS_PREVIEW_ACCESS_TOKEN,
       STATUS_LOCAL_BOOTSTRAP: localBootstrap ? "1" : undefined,
       STATUS_TOTP_ENCRYPTION_KEY: process.env.STATUS_TOTP_ENCRYPTION_KEY,
+      STATUS_WEB_PUSH_VAPID: process.env.STATUS_WEB_PUSH_VAPID,
       STATUS_INGESTION_SECRET: process.env.STATUS_INGESTION_SECRET,
       STATUS_ALERT_COMPONENT_MAP: process.env.STATUS_ALERT_COMPONENT_MAP,
       STATUS_PROBE_FETCH: nodeProbeFetch,
@@ -209,12 +213,17 @@ async function main(): Promise<void> {
     };
     const onJobFailure = () => console.error("Scheduled status job failed");
     scheduler.start(periodMs, scheduled, onJobFailure);
+    if (getPushVapid(env)) {
+      pushScheduler.start(1_000, async () => { await drainPendingPush(env); }, () => {
+        console.error("Web Push delivery pending");
+      });
+    }
 
     let shuttingDown = false;
     function shutdown(): void {
       if (shuttingDown) return;
       shuttingDown = true;
-      const drained = scheduler.stop();
+      const drained = Promise.all([scheduler.stop(), pushScheduler.stop()]);
       server.close(() => {
         void drained.finally(() => database.close());
       });

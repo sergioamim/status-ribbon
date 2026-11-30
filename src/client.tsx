@@ -1,6 +1,8 @@
 import { enhancePublicStatus } from "./public-enhancement";
+import { enhancePublicPush } from "./public-push";
 
 enhancePublicStatus(document);
+enhancePublicPush(document);
 
 const admin = document.querySelector("#status-admin");
 if (admin) {

@@ -178,6 +178,20 @@ A política padrão de disponibilidade usa observações confirmadas. Lacunas de
 
 Para o Alertmanager ou o Grafana, configure um intermediário que envie eventos assinados de disparo e resolução, conforme o [contrato de ingestão do StatusRibbon](src/worker.tsx). Para componentes que dependem apenas de alertas, o intermediário também precisa enviar confirmações periódicas de cobertura para permitir o cálculo de disponibilidade durante períodos sem alertas. Use o painel administrativo para confirmar a cobertura de um componente manual por um período definido.
 
+## Instalar o PWA e receber avisos de indisponibilidade
+
+Abra a página pública do status no navegador e instale pelo menu. No iPhone e iPad com iOS ou iPadOS 16.4+, abra pelo Safari, selecione **Adicionar à Tela de Início** e abra pelo novo ícone. No aplicativo instalado, toque em **Ativar avisos** e permita as notificações. **Desativar avisos** cancela a inscrição desse aparelho.
+
+Para habilitar Web Push na sua instância HTTPS, aplique as migrations pendentes e gere um arquivo de segredos VAPID fora do repositório:
+
+```sh
+node scripts/generate-web-push-secret.mjs https://status.example.com /caminho/protegido/status-push.json
+```
+
+No Workers, passe o arquivo para `wrangler versions upload --secrets-file` e promova a versão criada. No Docker ou no Node, coloque a string `STATUS_WEB_PUSH_VAPID` do arquivo no ambiente protegido. Preserve o mesmo par de chaves nos deploys. Se você trocar a chave, os visitantes podem precisar se inscrever novamente.
+
+Novas indisponibilidades parciais ou totais confirmadas em serviços públicos são enviadas aos aparelhos inscritos. O toque na notificação abre a página pública.
+
 ## Operação
 
 Na Cloudflare, o KV serve os dois snapshots públicos mais recentes pelas chaves `status:snapshot:slot-a` e `status:snapshot:slot-b`. O histórico de disponibilidade, os incidentes e as manutenções ficam no D1.
