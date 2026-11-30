@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const sourceDirectory = fileURLToPath(new URL("..", import.meta.url));
 const files = [
   ".dockerignore", ".gitignore", ".env.example", "config/.gitignore", "docker-compose.yml", "Dockerfile", "LICENSE",
-  "migrations", "package.json", "package-lock.json", "public", "README.md",
+  "migrations", "package.json", "package-lock.json", "public", "README.md", "README.pt-BR.md",
   "src", "status.config.example.yaml", "tsconfig.json", "vite.config.ts", "vitest.config.ts",
   "wrangler.example.jsonc", "scripts", "tests", "docs",
 ];

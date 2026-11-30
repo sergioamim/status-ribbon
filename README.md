@@ -2,6 +2,8 @@
   <img src="public/brand/status-ribbon.webp" alt="StatusRibbon" width="360">
 </h1>
 
+<p align="center">English · <a href="README.pt-BR.md" lang="pt-BR">Português (Brasil)</a></p>
+
 <p align="center">
   <strong>An open-source status page you can host yourself.</strong><br>
   Show which services are up, browse daily uptime, and keep users informed during incidents.
