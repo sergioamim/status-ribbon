@@ -155,9 +155,12 @@ small,.meta{font-size:.875rem;color:var(--muted)}
 .api-example-head h3{margin:0}
 .api-example pre{max-height:24rem;margin:.4rem 0 0}
 .copy-feedback{margin:.35rem 0;color:var(--muted);min-height:1.3em}
-.site-footer{border-top:1px solid var(--border);padding-block:1rem 2rem}
-.site-footer a{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--muted);font-size:.875rem}
-.site-footer a:hover{color:var(--fg)}
+.site-footer{display:flex;justify-content:center;border-top:1px solid var(--border);padding-block:1rem 1.5rem}
+.site-footer-project{display:inline-flex;flex-direction:column;align-items:center;gap:.45rem;max-width:100%;padding:.25rem;border-radius:.6rem;color:var(--muted);font-size:.75rem;font-weight:600;text-decoration:none}
+.site-footer-project img{display:block;width:min(12rem,75vw);height:auto;aspect-ratio:32/7;object-fit:cover;border-radius:.375rem}
+.site-footer-project span{display:inline-flex;align-items:center;gap:.35rem}
+.site-footer-project:hover{color:var(--fg)}
+.site-footer-project:hover span{text-decoration:underline}
 .admin-link{color:var(--muted);font-size:.9rem}
 .component form{display:grid;gap:.75rem;margin-top:.75rem}
 .component label,.audit-filters label{display:grid;gap:.25rem;font-weight:700}

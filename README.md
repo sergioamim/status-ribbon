@@ -1,4 +1,6 @@
-<h1 align="center">StatusRibbon</h1>
+<h1 align="center">
+  <img src="public/brand/status-ribbon.webp" alt="StatusRibbon" width="360">
+</h1>
 
 <p align="center">
   <strong>An open-source status page you can host yourself.</strong><br>
