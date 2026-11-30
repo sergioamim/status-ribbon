@@ -598,8 +598,8 @@ export async function rollupCurrentDay(db: D1Database, now = new Date(), options
 
 export async function retainRawObservations(db: D1Database, rawRetentionDays: number, now = new Date()): Promise<void> {
   const cutoff = new Date(now.getTime() - rawRetentionDays * 86_400_000).toISOString();
-  await db.prepare(`DELETE FROM status_probe_results WHERE id IN (
-    SELECT id FROM status_probe_results WHERE observed_at < ? ORDER BY observed_at LIMIT 500
+  await db.prepare(`DELETE FROM status_probe_results WHERE rowid IN (
+    SELECT rowid FROM status_probe_results WHERE observed_at < ? ORDER BY observed_at, rowid LIMIT 500
   )`).bind(cutoff).run();
 }
 

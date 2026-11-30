@@ -291,9 +291,12 @@ export async function rollupCurrentConfirmedDay(db: StorageAdapter, now: Date): 
           degraded_seconds = excluded.degraded_seconds, outage_seconds = excluded.outage_seconds,
           maintenance_seconds = excluded.maintenance_seconds, unknown_seconds = excluded.unknown_seconds,
           uptime_percent = excluded.uptime_percent, policy_version = excluded.policy_version
-        WHERE (status_daily_rollups.policy_version = 'v2' AND
+        WHERE ((status_daily_rollups.policy_version = 'v2' AND
           operational_seconds + degraded_seconds + outage_seconds + maintenance_seconds + unknown_seconds <= ?)
-          OR (status_daily_rollups.policy_version = 'v1' AND ? = 1)`)
+          OR (status_daily_rollups.policy_version = 'v1' AND ? = 1))
+          AND (operational_seconds, degraded_seconds, outage_seconds, maintenance_seconds, unknown_seconds, uptime_percent, policy_version)
+            IS NOT (excluded.operational_seconds, excluded.degraded_seconds, excluded.outage_seconds, excluded.maintenance_seconds,
+              excluded.unknown_seconds, excluded.uptime_percent, excluded.policy_version)`)
         .bind(id, date, rollup.operationalSeconds, rollup.degradedSeconds, rollup.outageSeconds,
           rollup.maintenanceSeconds, rollup.unknownSeconds, rollup.uptimePercent, elapsed, Number(reconstructable)));
     }
