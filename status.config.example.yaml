@@ -1,0 +1,23 @@
+brand:
+  name: Example Services
+  subtitle: Availability and incident history for Example Services
+  # logoLight: /brand/example-light.svg
+  # logoDark: /brand/example-dark.svg
+locale: en
+timezone: UTC
+defaultTheme: system
+palette:
+  operational: "#16804A"
+  degraded: "#B35808"
+  outage: "#BA283B"
+  maintenance: "#2268AD"
+  unknown: "#63748A"
+  accent: "#2761B4"
+groups:
+  - slug: services
+    name: Services
+components:
+  - slug: website
+    name: Public website
+    group: services
+    signalMode: MANUAL

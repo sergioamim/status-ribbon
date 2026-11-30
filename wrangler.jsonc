@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "status-ribbon",
+  "main": "src/worker.tsx",
+  "compatibility_date": "2026-07-08",
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "STATUS_DB",
+      "database_name": "status-ribbon",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "STATUS_SNAPSHOTS",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "ratelimits": [
+    { "name": "STATUS_PUBLIC_RATE_LIMIT", "namespace_id": "35601", "simple": { "limit": 120, "period": 60 } },
+    { "name": "STATUS_INGEST_RATE_LIMIT", "namespace_id": "35602", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "vars": {
+    "STATUS_STALENESS_SECONDS": "900",
+    "STATUS_RAW_RETENTION_DAYS": "14",
+    "STATUS_PUBLIC_INDEXING": "noindex",
+    "STATUS_UPTIME_POLICY": "v2"
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "STATUS_PUBLICATION", "class_name": "StatusPublication" }
+    ]
+  },
+  "migrations": [
+    { "tag": "status-publication-v1", "new_sqlite_classes": ["StatusPublication"] }
+  ]
+}

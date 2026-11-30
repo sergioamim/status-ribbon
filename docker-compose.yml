@@ -1,0 +1,33 @@
+services:
+  status:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${STATUS_BIND_ADDRESS:-127.0.0.1}:${STATUS_PORT:-3000}:3000"
+    environment:
+      STATUS_PUBLIC_ORIGIN: ${STATUS_PUBLIC_ORIGIN:-}
+      STATUS_CONFIG_FILE: ${STATUS_CONFIG_FILE:-}
+      STATUS_SEED_GIT: ${STATUS_SEED_GIT:-0}
+      STATUS_INCIDENTS_DIR: ${STATUS_INCIDENTS_DIR:-/config/content/incidents}
+      STATUS_BOOTSTRAP_TOKEN: ${STATUS_BOOTSTRAP_TOKEN:-}
+      STATUS_PREVIEW_ACCESS_TOKEN: ${STATUS_PREVIEW_ACCESS_TOKEN:-}
+      STATUS_TOTP_ENCRYPTION_KEY: ${STATUS_TOTP_ENCRYPTION_KEY:-}
+      STATUS_INGESTION_SECRET: ${STATUS_INGESTION_SECRET:-}
+      STATUS_PROBE_ALLOWLIST: ${STATUS_PROBE_ALLOWLIST:-}
+      STATUS_ALERT_COMPONENT_MAP: ${STATUS_ALERT_COMPONENT_MAP:-}
+      STATUS_STALENESS_SECONDS: ${STATUS_STALENESS_SECONDS:-900}
+      STATUS_RAW_RETENTION_DAYS: ${STATUS_RAW_RETENTION_DAYS:-14}
+      STATUS_SCHEDULE_INTERVAL_SECONDS: ${STATUS_SCHEDULE_INTERVAL_SECONDS:-300}
+      STATUS_PUBLIC_INDEXING: ${STATUS_PUBLIC_INDEXING:-noindex}
+    volumes:
+      - status-data:/data
+      - type: bind
+        source: ${STATUS_CONFIG_DIR:-./config}
+        target: /config
+        read_only: true
+
+volumes:
+  status-data:

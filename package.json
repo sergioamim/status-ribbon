@@ -1,0 +1,57 @@
+{
+  "name": "status-ribbon",
+  "version": "0.1.0",
+  "description": "A self-hosted status page with uptime history and incident management.",
+  "repository": "github:sergioamim/status-ribbon",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "vite build && npm run build:worker && npm run build:vps",
+    "build:worker": "wrangler deploy --dry-run --outdir dist/worker",
+    "build:vps": "esbuild src/adapters/node-vps/server.ts --bundle --platform=node --target=node22 --format=esm --packages=external --outfile=dist/server/index.mjs",
+    "dev": "wrangler dev src/worker.tsx --local",
+    "start": "node dist/server/index.mjs",
+    "test": "vitest run --config vitest.config.ts",
+    "test:package": "node scripts/test-standalone.mjs",
+    "export:standalone": "node scripts/export-standalone.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build",
+    "db:migrate:local": "wrangler d1 migrations apply STATUS_DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply STATUS_DB --remote",
+    "smoke": "node scripts/smoke-status.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@hookform/resolvers": "^5.2.2",
+    "hono": "^4.0.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-hook-form": "^7.72.0",
+    "react-markdown": "10.1.0",
+    "remark-parse": "^11.0.0",
+    "remark-stringify": "^11.0.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "miniflare": "5.20261023.2-beta",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.7",
+    "vitest": "^4.1.12",
+    "vitest-axe": "^0.1.0",
+    "wrangler": "^4.155.0"
+  }
+}

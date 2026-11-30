@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.wrangler/
+data/
+*.sqlite*
+*.log
+.DS_Store
+.env*
+!.env.example
+.dev.vars*
+wrangler.local.jsonc
