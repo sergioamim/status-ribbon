@@ -1,12 +1,31 @@
-# StatusRibbon
+<h1 align="center">StatusRibbon</h1>
 
-An open-source, self-hosted status page with daily uptime history, public incident reports, and a built-in admin panel. Run it on **Cloudflare Workers** or on **your own server with Docker and SQLite**. [MIT licensed](LICENSE).
+<p align="center">
+  <strong>An open-source status page you can host yourself.</strong><br>
+  Show which services are up, browse daily uptime, and keep users informed during incidents.
+</p>
 
-![StatusRibbon in dark mode with daily availability bars for three example services](docs/status-ribbon-preview.png)
+<p align="center">
+  <a href="#quick-start-with-docker"><img src="https://img.shields.io/badge/Docker-Compose-1D63ED?logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
+  <a href="#cloudflare-workers"><img src="https://img.shields.io/badge/Cloudflare-Workers-AE4912?logo=cloudflare&amp;logoColor=white" alt="Cloudflare Workers"></a>
+  <a href="#development"><img src="https://img.shields.io/badge/Node.js-22.13%2B-2E703B?logo=nodedotjs&amp;logoColor=white" alt="Node.js 22.13 or later"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/sergioamim/status-ribbon?color=6E53A2" alt="MIT License"></a>
+  <a href="https://github.com/sergioamim/status-ribbon/stargazers"><img src="https://img.shields.io/github/stars/sergioamim/status-ribbon?logo=github&amp;color=596778" alt="GitHub stars"></a>
+</p>
 
-*Example data shown in the screenshot.*
+<p align="center">
+  <a href="#quick-start-with-docker"><strong>Quick start</strong></a> ·
+  <a href="#cloudflare-workers">Cloudflare Workers</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#operations">Operations</a> ·
+  <a href="#development">Development</a>
+</p>
 
-[Quick start with Docker](#quick-start-with-docker) · [Cloudflare Workers](#cloudflare-workers) · [Configuration](#configuration) · [Operations](#operations) · [Development](#development)
+<p align="center">
+  <a href="docs/status-ribbon-preview.png"><img src="docs/status-ribbon-preview.png" width="740" alt="StatusRibbon in dark mode showing three services and their daily uptime across three months"></a>
+  <br>
+  <sub>Public status page with example data. Select the image for a closer look.</sub>
+</p>
 
 ## What you can do
 
@@ -15,6 +34,14 @@ An open-source, self-hosted status page with daily uptime history, public incide
 - Monitor public HTTPS endpoints or receive signed alert events from an external monitoring system.
 - Adjust branding, service groups, colors, time zone, and theme. The public page supports English and Brazilian Portuguese. The Admin Studio interface is in Brazilian Portuguese.
 - Read public status and history as JSON, with ETag-based revalidation.
+
+## Installation options
+
+| Run it on | What you need | Guide |
+| --- | --- | --- |
+| Your own server or laptop | Docker Compose and a local SQLite volume | [Docker quick start](#quick-start-with-docker) |
+| Cloudflare | Workers, D1, KV, and Durable Objects | [Cloudflare setup](#cloudflare-workers) |
+| Your development machine | Node.js 22.13+ and npm | [Run from source](#development) |
 
 ## Quick start with Docker
 
