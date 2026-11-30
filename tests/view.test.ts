@@ -81,6 +81,8 @@ describe("public status SSR", () => {
     expect(footer).toContain('href="https://github.com/sergioamim/status-ribbon" aria-label="StatusRibbon no GitHub"');
     expect(footer).toContain('src="/brand/status-ribbon.webp"');
     expect(footer).toContain('<svg aria-hidden="true" viewBox="0 0 16 16"');
+    expect(html).toContain('<link rel="icon" href="/brand/statusok/favicon/favicon.svg" type="image/svg+xml"/>');
+    expect(html).toContain('<link rel="apple-touch-icon" href="/brand/statusok/favicon/apple-touch-icon.png"/>');
   });
 
   it("shows the overall health above the charts and keeps missing coverage unconfirmed", () => {

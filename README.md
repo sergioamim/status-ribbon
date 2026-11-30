@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src="public/brand/status-ribbon.webp" alt="StatusRibbon" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/statusok/svg/statusok-logo-dark.svg">
+    <img src="public/brand/statusok/svg/statusok-logo-light.svg" alt="StatusOK" width="320">
+  </picture>
 </h1>
 
 <p align="center">English · <a href="README.pt-BR.md" lang="pt-BR">Português (Brasil)</a></p>

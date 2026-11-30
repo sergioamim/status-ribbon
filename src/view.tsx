@@ -50,6 +50,7 @@ export function StatusDocument({ brand = defaultBrand, route, title, noindex, ch
   const preference = brand.defaultTheme === "light" || brand.defaultTheme === "dark" ? brand.defaultTheme : undefined;
   return <html lang={brand.locale} data-status-theme={preference} style={colors}>
     <head><meta charSet="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+      <link rel="icon" href="/brand/statusok/favicon/favicon.ico" sizes="32x32" /><link rel="icon" href="/brand/statusok/favicon/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/brand/statusok/favicon/apple-touch-icon.png" />
       {noindex ? <meta name="robots" content="noindex, nofollow" /> : null}
       {revision ? <meta name="status-revision" content={revision} /> : null}
       {installable ? <><link rel="manifest" href="/status.webmanifest" />
