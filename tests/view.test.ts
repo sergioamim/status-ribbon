@@ -77,6 +77,7 @@ describe("public status SSR", () => {
     expect(html).toContain("Manutenção concluída");
     expect(html).not.toContain("Aviso fora dos últimos 7 dias");
     expect(html).toContain('href="/history">Mostrar histórico de avisos');
+    expect(html).toContain('</main><footer class="shell site-footer"><a href="https://github.com/sergioamim/status-ribbon">StatusRibbon no GitHub</a></footer>');
   });
 
   it("shows the overall health above the charts and keeps missing coverage unconfirmed", () => {
@@ -172,6 +173,7 @@ describe("public status SSR", () => {
 
   it("renders localized branding and timestamps deterministically across server timezone changes", () => {
     const source: PublicStatusSnapshot = { ...snapshot, brand: { name: "Northern Observatory", subtitle: "Service reliability", logoLight: "https://assets.example.test/northern.svg", logoDark: "/brand/northern-dark.svg", defaultTheme: "dark", locale: "en", timezone: "America/Sao_Paulo", palette: { operational: "#298050" } } };
+    expect(render({ kind: "history-month" }, source)).toContain('href="https://github.com/sergioamim/status-ribbon">StatusRibbon on GitHub</a>');
     const originalTimezone = process.env.TZ;
     try {
       process.env.TZ = "Pacific/Honolulu";
@@ -198,6 +200,7 @@ describe("public status SSR", () => {
 
   it("renders the protected shell with a native theme action and reduced motion styling", () => {
     const html = renderPage(createElement(AdminPage, { email: "operator@status.example", csrf: "csrf-token" }));
+    expect(html).not.toContain('href="https://github.com/sergioamim/status-ribbon"');
     expect(html).toContain("Operação protegida");
     expect(html).toContain('data-csrf="csrf-token"');
     expect(html).toContain('id="status-theme-toggle"');

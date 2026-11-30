@@ -156,6 +156,8 @@ small,.meta{font-size:.875rem;color:var(--muted)}
 .api-example pre{max-height:24rem;margin:.4rem 0 0}
 .copy-feedback{margin:.35rem 0;color:var(--muted);min-height:1.3em}
 .site-footer{border-top:1px solid var(--border);padding-block:1rem 2rem}
+.site-footer a{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--muted);font-size:.875rem}
+.site-footer a:hover{color:var(--fg)}
 .admin-link{color:var(--muted);font-size:.9rem}
 .component form{display:grid;gap:.75rem;margin-top:.75rem}
 .component label,.audit-filters label{display:grid;gap:.25rem;font-weight:700}

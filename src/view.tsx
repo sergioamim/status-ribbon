@@ -55,6 +55,9 @@ export function StatusDocument({ brand = defaultBrand, route, title, noindex, ch
     </head>
     <body className={publicOverview ? "status-overview" : undefined}><a className="skip-link" href="#status-main">{t.skip}</a><Header brand={brand} route={route} adminEmail={adminEmail} />
       <main id="status-main" className="shell main-content">{children}</main>
+      {adminEmail === undefined && <footer className="shell site-footer">
+        <a href="https://github.com/sergioamim/status-ribbon">{t.projectLink}</a>
+      </footer>}
       <script type="module" src="/status-client.js"></script>
     </body>
   </html>;
