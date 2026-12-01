@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/status-ribbon-preview.png"><img src="docs/status-ribbon-preview.png" width="740" alt="StatusRibbon no tema escuro com três serviços e o histórico diário de disponibilidade ao longo de três meses"></a>
+  <a href="docs/statusok-preview.png"><img src="docs/statusok-preview.png" width="740" alt="StatusOK no tema escuro com três serviços e o histórico diário de disponibilidade ao longo de três meses"></a>
   <br>
   <sub>Página pública com dados de exemplo. Abra a imagem para ver os detalhes.</sub>
 </p>
@@ -179,7 +179,7 @@ A política padrão de disponibilidade usa observações confirmadas. Lacunas de
 | `STATUS_RAW_RETENTION_DAYS` | Alterar o período de retenção das observações individuais. O padrão é 14 dias. |
 | `STATUS_PUBLIC_INDEXING` | Definir `index` para permitir a indexação da página pública. O padrão é `noindex`. |
 
-Para o Alertmanager ou o Grafana, configure um intermediário que envie eventos assinados de disparo e resolução, conforme o [contrato de ingestão do StatusRibbon](src/worker.tsx). Para componentes que dependem apenas de alertas, o intermediário também precisa enviar confirmações periódicas de cobertura para permitir o cálculo de disponibilidade durante períodos sem alertas. Use o painel administrativo para confirmar a cobertura de um componente manual por um período definido.
+Para o Alertmanager ou o Grafana, configure um intermediário que envie eventos assinados de disparo e resolução, conforme o [contrato de ingestão do StatusOK](src/worker.tsx). Para componentes que dependem apenas de alertas, o intermediário também precisa enviar confirmações periódicas de cobertura para permitir o cálculo de disponibilidade durante períodos sem alertas. Use o painel administrativo para confirmar a cobertura de um componente manual por um período definido.
 
 ## Instalar o PWA e receber avisos de indisponibilidade
 
@@ -239,4 +239,4 @@ A aplicação escuta em `http://localhost:3000` e grava dados locais em `./data`
 
 ## Licença
 
-O StatusRibbon é distribuído sob a [licença MIT](LICENSE).
+O StatusOK é distribuído sob a [licença MIT](LICENSE).

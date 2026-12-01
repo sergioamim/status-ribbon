@@ -1,6 +1,6 @@
 ## Convenções
 
-- Repositório único: `status-ribbon` (StatusOK). Cada wave vira um PR. **Depende da change `webhooks-de-saida` concluída** (outbox, flag, entregas, `STATUS_SECRETS_KEY`; migrations `0010` e `0011`). **Ordem: W1 -> W2 -> W3, cada wave depende da anterior.** A migration é única e está na W1; as demais não têm migration.
+- Repositório único do StatusOK (`status-ribbon`). Cada wave vira um PR. **Depende da change `webhooks-de-saida` concluída** (outbox, flag, entregas, `STATUS_SECRETS_KEY`; migrations `0010` e `0011`). **Ordem: W1 -> W2 -> W3, cada wave depende da anterior.** A migration é única e está na W1; as demais não têm migration.
 - Tarefas ordenadas por dependência: migration -> domínio/backend -> contrato/rotas -> admin/página pública -> testes -> docs.
 - Testes: `vitest` em `tests/`; cobrir Workers (adapters D1/KV/DO simulados) e Node (SQLite real em **arquivo temporário com WAL**). Cada cenário das specs vira ao menos um teste.
 - Referência de capability entre colchetes: `[email-transport]`, `[subscribers]`.

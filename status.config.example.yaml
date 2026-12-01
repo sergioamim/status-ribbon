@@ -1,8 +1,8 @@
 brand:
-  name: Example Services
-  subtitle: Availability and incident history for Example Services
-  # logoLight: /brand/example-light.svg
-  # logoDark: /brand/example-dark.svg
+  name: StatusOK
+  subtitle: Service availability and incidents
+  logoLight: /brand/statusok/svg/statusok-logo-light.svg
+  logoDark: /brand/statusok/svg/statusok-logo-dark.svg
 locale: en
 timezone: UTC
 defaultTheme: system

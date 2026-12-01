@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/status-ribbon-preview.png"><img src="docs/status-ribbon-preview.png" width="740" alt="StatusRibbon in dark mode showing three services and their daily uptime across three months"></a>
+  <a href="docs/statusok-preview.png"><img src="docs/statusok-preview.png" width="740" alt="StatusOK in dark mode showing three services and their daily uptime across three months"></a>
   <br>
   <sub>Public status page with example data. Select the image for a closer look.</sub>
 </p>
@@ -179,7 +179,7 @@ The default availability policy uses confirmed observations. A gap in coverage a
 | `STATUS_RAW_RETENTION_DAYS` | Change how long individual check observations are kept. The default is 14 days. |
 | `STATUS_PUBLIC_INDEXING` | Set `index` to opt into indexable public pages. The default is `noindex`. |
 
-For Alertmanager or Grafana, configure a relay that sends signed firing and resolved events using the [StatusRibbon ingestion contract](src/worker.tsx). For alert-only components, the relay also needs to send periodic coverage confirmations so the page can measure availability while alerts are quiet. Manual components can receive a time-bounded confirmation from the Admin Studio.
+For Alertmanager or Grafana, configure a relay that sends signed firing and resolved events using the [StatusOK ingestion contract](src/worker.tsx). For alert-only components, the relay also needs to send periodic coverage confirmations so the page can measure availability while alerts are quiet. Manual components can receive a time-bounded confirmation from the Admin Studio.
 
 ## Install the PWA and receive outage alerts
 
@@ -239,4 +239,4 @@ The app listens on `http://localhost:3000` and stores local data in `./data` by 
 
 ## License
 
-StatusRibbon is available under the [MIT License](LICENSE).
+StatusOK is available under the [MIT License](LICENSE).
