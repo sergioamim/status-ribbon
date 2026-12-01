@@ -79,8 +79,8 @@ describe("public status SSR", () => {
     expect(html).toContain('href="/history">Mostrar histórico de avisos');
     const footer = html.match(/<\/main>(<footer\b.*?<\/footer>)/s)?.[1];
     expect(footer).toContain('href="https://github.com/sergioamim/statusok" aria-label="StatusOK no GitHub"');
-    expect(footer).toContain('class="brand-light" src="/brand/statusok/svg/statusok-logo-light.svg"');
-    expect(footer).toContain('class="brand-dark" src="/brand/statusok/svg/statusok-logo-dark.svg"');
+    expect(footer).toContain('class="brand-light" src="/brand/statusok/svg/statusok-footer-light.svg"');
+    expect(footer).toContain('class="brand-dark" src="/brand/statusok/svg/statusok-footer-dark.svg"');
     expect(footer).toContain('<svg aria-hidden="true" viewBox="0 0 16 16"');
     expect(html).toContain('<link rel="icon" href="/brand/statusok/favicon/favicon.svg" type="image/svg+xml"/>');
     expect(html).toContain('<link rel="apple-touch-icon" href="/brand/statusok/favicon/apple-touch-icon.png"/>');

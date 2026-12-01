@@ -62,8 +62,8 @@ export function StatusDocument({ brand = defaultBrand, route, title, noindex, ch
       {adminEmail === undefined && <footer className="shell site-footer">
         <a className="site-footer-project" href="https://github.com/sergioamim/statusok" aria-label={t.projectLink}>
           <span className="brand-alternate">
-            <img className="brand-light" src="/brand/statusok/svg/statusok-logo-light.svg" alt="" width={328} height={70} loading="lazy" />
-            <img className="brand-dark" src="/brand/statusok/svg/statusok-logo-dark.svg" alt="" width={328} height={70} loading="lazy" />
+            <img className="brand-light" src="/brand/statusok/svg/statusok-footer-light.svg" alt="" width={278} height={50} loading="lazy" />
+            <img className="brand-dark" src="/brand/statusok/svg/statusok-footer-dark.svg" alt="" width={278} height={50} loading="lazy" />
           </span>
           <span>
             <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
