@@ -27,7 +27,7 @@ No preset `postmark`, o `ErrorCode` 406 (destinatário inativo ou suprimido) SHA
 
 #### Scenario: Postmark 300 com destinatário inválido
 - **WHEN** o servidor HTTP de teste responde `422` com `Content-Type: application/json` e corpo `{"ErrorCode":300,"Message":"Invalid 'To' address: 'x@'."}` e a resposta atravessa o adapter
-- **THEN** o resultado é `reject` de classe `recipient_rejected` e incrementa o contador de rejeições do inscrito
+- **THEN** o resultado é `reject` de classe `recipient_rejected`; numa entrega de notificação a inscrito `ACTIVE` incrementa o contador de rejeições, e numa confirmação a inscrito `PENDING` vale a regra de apagar o `PENDING` sem contador
 
 #### Scenario: Postmark 300 com payload inválido
 - **WHEN** o servidor responde `422` com corpo `{"ErrorCode":300,"Message":"Invalid 'HtmlBody' ..."}` (ou mensagem ambígua)
@@ -38,7 +38,7 @@ No preset `postmark`, o `ErrorCode` 406 (destinatário inativo ou suprimido) SHA
 - **THEN** o resultado é `reject` de classe `recipient_rejected`
 
 ### Requirement: Adapter HTTP
-O sistema SHALL fornecer um adapter HTTP que funcione no Cloudflare Workers e no Node, com presets `resend` (exemplo principal) e `postmark` (alternativa) e um modo `http` genérico. O endpoint SHALL ser HTTPS, o adapter SHALL NOT seguir redirecionamentos e SHALL enviar a chave de idempotência como `Idempotency-Key` nos presets e no modo genérico (o preset `postmark` não suporta deduplicação).
+O sistema SHALL fornecer um adapter HTTP que funcione no Cloudflare Workers e no Node, com presets `resend` (exemplo principal) e `postmark` (alternativa) e um modo `http` genérico. O endpoint SHALL ser HTTPS, o adapter SHALL NOT seguir redirecionamentos e SHALL enviar a chave de idempotência como `Idempotency-Key` nos presets `resend` e `http`. O preset `postmark` SHALL NOT enviar o cabeçalho `Idempotency-Key` (a API não suporta deduplicação).
 
 #### Scenario: Envio bem-sucedido
 - **WHEN** o provedor responde 200 com um id de mensagem
@@ -94,7 +94,7 @@ O sistema SHALL NOT incluir adapter SMTP, dependência SMTP nem configuração `
 - **THEN** não há biblioteca SMTP entre as dependências
 
 ### Requirement: Configuração e gating do recurso
-O cadastro de novos inscritos SHALL estar ativo somente quando `emailEnabled` for verdadeiro, ou seja, houver transporte válido, remetente (`STATUS_EMAIL_FROM`) e chave de assinatura de links válida. A desativação SHALL valer apenas para o formulário de inscrição e para `GET/POST /subscribe`. Sem esses requisitos, o sistema SHALL ocultar o bloco de inscrição, responder 404 em `GET/POST /subscribe` e não criar entregas de e-mail.
+`emailEnabled` SHALL ser verdadeiro somente com transporte válido, remetente (`STATUS_EMAIL_FROM`) e chave de assinatura de links válida. Somente as ações de **envio** dependem de `emailEnabled`: o formulário de inscrição na página, `GET/POST /subscribe`, a criação de entregas de e-mail (fan-out) e o envio de e-mails e de mensagens de inscrição. Quando falso, o sistema SHALL ocultar o bloco de inscrição, responder 404 em `GET/POST /subscribe` e não criar entregas de e-mail.
 
 #### Scenario: Sem transporte
 - **WHEN** nenhuma configuração de e-mail está presente
@@ -112,12 +112,19 @@ O cadastro de novos inscritos SHALL estar ativo somente quando `emailEnabled` fo
 - **WHEN** há chave de API mas `STATUS_EMAIL_FROM` está vazio
 - **THEN** o recurso permanece desativado e o admin informa o motivo
 
+### Requirement: O que continua disponível sem e-mail
+Com `emailEnabled` falso, as rotas por token e a aba "Inscritos" do admin (listar, buscar, remover, revogar links e ver instruções) SHALL continuar disponíveis.
+
+#### Scenario: Aba Inscritos sem transporte
+- **WHEN** `emailEnabled` é falso e o admin abre a aba "Inscritos"
+- **THEN** ele vê as instruções de configuração, lista e busca inscritos existentes e consegue removê-los
+
 #### Scenario: Eventos continuam sem e-mail
 - **WHEN** um incidente é criado sem transporte configurado
 - **THEN** o evento é gravado, o feed o inclui e nenhuma entrega de e-mail é criada
 
 ### Requirement: Rotas por token independem do transporte
-As rotas por token (confirmar, gerenciar, descadastrar) SHALL continuar disponíveis para registros existentes enquanto houver chave de assinatura, e o admin SHALL mostrar instruções de configuração quando não houver transporte. Feeds e webhooks SHALL continuar funcionando.
+As rotas por token (confirmar, gerenciar, descadastrar) SHALL continuar disponíveis para registros existentes enquanto houver chave de assinatura, e o admin SHALL mostrar instruções de configuração quando não houver transporte (a aba "Inscritos" não é desativada). Feeds e webhooks SHALL continuar funcionando.
 
 #### Scenario: Exclusão sem transporte
 - **WHEN** o transporte é removido e um inscrito existente aciona seu link de descadastro
@@ -131,7 +138,7 @@ O sistema SHALL classificar as falhas do transporte de e-mail em `recipient_reje
 - **THEN** o inscrito é apagado
 
 ### Requirement: Efeito de config_error e pausa do e-mail
-`config_error` SHALL marcar a entrega como `failed` sem retentativa, registrar log sanitizado, exibir no admin o alerta "transporte de e-mail com erro de configuração" e pausar a drenagem de e-mail até a configuração do transporte mudar ou passar `STATUS_EMAIL_PAUSE_MINUTES` (padrão 15), preservando as entregas pendentes. `transient` SHALL seguir o backoff.
+`config_error` SHALL marcar a entrega (ou mensagem de inscrição) como `failed` sem retentativa, registrar log sanitizado, exibir no admin o alerta "transporte de e-mail com erro de configuração" e pausar a drenagem de e-mail (entregas **e** mensagens de inscrição) até a configuração do transporte mudar ou passar `STATUS_EMAIL_PAUSE_MINUTES` (padrão 15), preservando as entregas pendentes. `transient` SHALL seguir o backoff.
 
 #### Scenario: 401 e 403 não removem inscritos
 - **WHEN** o transporte responde 401 e depois 403 a entregas de vários inscritos
@@ -169,7 +176,7 @@ A configuração do transporte SHALL ser identificada por uma impressão digital
 - **THEN** o estado informa `emailConfigured` verdadeiro e nenhum `emailConfigError`
 
 ### Requirement: Idempotência do e-mail por provedor
-O adapter SHALL enviar a chave de idempotência no formato `delivery_id.link_version.key_id.hash(remetente/reply-to)`, onde `key_id` é um identificador não secreto da chave de assinatura (os 8 primeiros hex do SHA-256 da chave derivada). Com a mesma versão de link, o corpo final e a chave SHALL ser idênticos entre retentativas. A entrega SHALL continuar sendo pelo menos uma vez: o preset `postmark` e provedores sem suporte SHALL NOT prometer deduplicação.
+O adapter SHALL enviar a chave de idempotência (`Idempotency-Key`, exceto no preset `postmark`) no formato `delivery_id.link_version.key_id.hash(remetente/reply-to)` para entregas, onde `key_id` é um identificador não secreto da chave de assinatura (os 8 primeiros hex do SHA-256 da chave derivada). Com a mesma versão de link, o corpo final e a chave SHALL ser idênticos entre retentativas. O preset `postmark` e provedores sem suporte SHALL NOT prometer deduplicação.
 
 #### Scenario: Mesma versão entre tentativas
 - **WHEN** a retentativa ocorre sem mudança de versão do link nem de configuração
@@ -185,4 +192,30 @@ O adapter SHALL enviar a chave de idempotência no formato `delivery_id.link_ver
 
 #### Scenario: Provedor sem deduplicação
 - **WHEN** o provedor é o preset `postmark`
-- **THEN** nenhum identificador de idempotência é prometido e a documentação informa a possibilidade de duplicata
+- **THEN** o cabeçalho `Idempotency-Key` não é enviado, nenhuma deduplicação é prometida e a documentação informa a possibilidade de duplicata
+
+### Requirement: Chave de idempotência das mensagens de inscrição
+As mensagens de inscrição SHALL usar a chave `message_id.link_version.key_id.hash(remetente/reply-to)`, com a versão do link atual a cada tentativa, e a mesma regra de envio do cabeçalho por provedor.
+
+#### Scenario: Chave da mensagem
+- **WHEN** a confirmação é retentada sem mudança de versão
+- **THEN** a chave de idempotência é idêntica à da tentativa anterior
+
+### Requirement: Pendentes enquanto o e-mail está desativado
+Quando `emailEnabled` for falso, o drenador SHALL manter entregas de e-mail e mensagens de inscrição em `pending`, sem enviar e sem consumir tentativa, como na pausa por erro de configuração. A expiração SHALL continuar valendo: entregas viram `failed` com `content_expired` (7 dias) e mensagens viram `failed` com `message_expired` ao passar `expires_at` (48 h).
+
+#### Scenario: Pendentes preservadas
+- **WHEN** `emailEnabled` fica falso com 100 entregas e 5 mensagens de inscrição pendentes
+- **THEN** nenhuma é tentada, `attempts` não muda e todas continuam `pending`
+
+#### Scenario: Retomada
+- **WHEN** `emailEnabled` volta a ser verdadeiro antes da expiração
+- **THEN** as pendentes são enviadas nas passadas seguintes
+
+#### Scenario: Expiração do conteúdo
+- **WHEN** passam 7 dias com `emailEnabled` falso
+- **THEN** as entregas pendentes ficam `failed` com `content_expired`
+
+#### Scenario: Expiração da mensagem de inscrição
+- **WHEN** passam 48 horas com `emailEnabled` falso e uma confirmação pendente
+- **THEN** a mensagem fica `failed` com `message_expired` e o inscrito `PENDING` é apagado pela limpeza de pendentes expirados

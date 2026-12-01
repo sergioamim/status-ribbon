@@ -7,9 +7,9 @@ Esta change nasceu da divisão da change `notificacoes-e-comunicacao-de-incident
 ## What Changes
 
 - **Outbox transacional de notificações**: todo evento publicável (incidente criado, atualização, resolução, manutenção agendada/iniciada/concluída/cancelada) grava um evento na mesma transação que grava o fato, e um drenador entrega aos canais com dedupe idempotente, retentativas e backoff. Drenagem disparada logo após a publicação do snapshot; o cron de 5 min é rede de segurança. O desenho é extensível a outros canais (o e-mail entra na change `inscritos-por-email`).
-- **Flag "notificar" (`notifySubscribers`)** em cada atualização de incidente e manutenção (padrão ligado), refletida em webhook e feed (itens silenciosos saem do feed).
+- **Flag "notificar" (`notifySubscribers`, checkbox "Notificar (webhooks e feed)"; a change `inscritos-por-email` o renomeia para "Notificar inscritos (e-mail e webhooks)")** em cada atualização de incidente e manutenção (padrão ligado), refletida em webhook e feed (itens silenciosos saem do feed).
 - **Webhooks de saída**: destinos cadastrados no admin (HTTPS genérico com HMAC-SHA256 + timestamp, ou Slack, Discord, Microsoft Teams, Google Chat), filtro por componente e tipo de evento, "enviar teste", histórico das últimas 50 tentativas, retentativas, desativação automática após N falhas seguidas, proteção SSRF (guard extraído dos probes).
-- **Cifragem de URL e segredo** em repouso com `STATUS_SECRETS_KEY` (fallback `STATUS_TOTP_ENCRYPTION_KEY`).
+- **Cifragem de URL e segredo** em repouso com `STATUS_SECRETS_KEY` (64 hex, AES-GCM com subchave HKDF; sem fallback para `STATUS_TOTP_ENCRYPTION_KEY`).
 
 Fora de escopo: e-mail e inscritos (change `inscritos-por-email`), SMS, voz, integrações nativas de chat com OAuth, inscrição por webhook feita pelo público, métricas, agendamento de atualizações futuras, orçamento de subrequests do agendador (trabalho futuro).
 
@@ -20,7 +20,9 @@ Fora de escopo: e-mail e inscritos (change `inscritos-por-email`), SMS, voz, int
 - `outbound-webhooks`: destinos, formatos, assinatura, SSRF, histórico, desativação.
 
 ### Modified Capabilities
-Nenhuma (o repositório ainda não tem specs em `openspec/specs/`). Depende da change `feeds-e-ciclo-de-incidentes` (histórico de eventos de manutenção, snapshot aditivo, feeds).
+- `status-feeds` (definida em `feeds-e-ciclo-de-incidentes`): o requisito "Itens estáveis por atualização e por ponto do ciclo de manutenção" passa a omitir itens silenciosos (`notifySubscribers` falso). Delta MODIFIED nesta change; aplicar depois que `feeds-e-ciclo-de-incidentes` for arquivada.
+
+Depende da change `feeds-e-ciclo-de-incidentes` (histórico de eventos de manutenção, snapshot aditivo, feeds).
 
 ## Impact
 

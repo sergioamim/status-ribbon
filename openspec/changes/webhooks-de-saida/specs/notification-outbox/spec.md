@@ -52,6 +52,18 @@ Cada atualização de incidente e cada manutenção SHALL ter a flag `notifySubs
 - **WHEN** o admin cria manutenção com `notifySubscribers` falso
 - **THEN** nenhuma notificação é gerada para agendada, iniciada ou concluída dessa manutenção e os itens dela não aparecem nos feeds
 
+#### Scenario: Eventos temporais herdam a flag da manutenção
+- **WHEN** o ciclo agendado inicia e conclui uma manutenção cuja flag `notify_subscribers` é verdadeira (ou falsa)
+- **THEN** os eventos `IN_PROGRESS` e `COMPLETED` copiam o valor de `status_maintenances.notify_subscribers`
+
+#### Scenario: Cancelamento silencioso
+- **WHEN** o admin cancela uma manutenção notificável informando `notifySubscribers` falso
+- **THEN** o evento `CANCELLED` fica com `notify = 0`, nenhuma entrega é criada e o item não aparece nos feeds, enquanto os eventos anteriores permanecem inalterados
+
+#### Scenario: Cancelamento sem flag na requisição
+- **WHEN** o cancelamento omite `notifySubscribers`
+- **THEN** o evento `CANCELLED` usa a flag da própria manutenção
+
 #### Scenario: API v1 não expõe a flag
 - **WHEN** as rotas `/api/v1/*` são consultadas com atualização silenciosa existente
 - **THEN** nenhuma resposta contém `silent`
@@ -61,7 +73,7 @@ Os formulários de abertura, atualização e manutenção do admin e as respecti
 
 #### Scenario: Padrão no formulário
 - **WHEN** o formulário de atualização é aberto
-- **THEN** a opção "Notificar inscritos" vem marcada
+- **THEN** a opção "Notificar (webhooks e feed)" vem marcada
 
 #### Scenario: Sem canais
 - **WHEN** não há destinos de webhook ativos
@@ -81,6 +93,17 @@ O drenador SHALL materializar entregas a partir de eventos com `notify = 1`, uma
 #### Scenario: Filtro por componente
 - **WHEN** o evento afeta apenas o componente `api` e o destino acompanha apenas `web`
 - **THEN** não existe entrega para esse destino
+
+### Requirement: Componentes e localização do fato no fan-out
+Os componentes do evento (`component_slugs`) SHALL ser todos os componentes vinculados ao fato e públicos no momento do fan-out, independentemente do impacto. O fato SHALL ser localizado no snapshot promovido (incidente em `incidentDetails`/lista viva; manutenção, inclusive cancelada, em `maintenanceDetails`).
+
+#### Scenario: Componentes do evento independem do impacto
+- **WHEN** um incidente vincula `api` (impacto `MAJOR_OUTAGE`) e `web` (impacto `OPERATIONAL` na resolução) e o evento é de resolução
+- **THEN** `component_slugs` contém `api` e `web` e o destino filtrado em `web` recebe a resolução
+
+#### Scenario: Manutenção cancelada no fan-out
+- **WHEN** o evento é `maintenance.cancelled` de uma manutenção fora da lista viva
+- **THEN** o fan-out localiza o fato em `maintenanceDetails` do snapshot promovido e cria as entregas
 
 ### Requirement: Conteúdo gerado no fan-out e compartilhado
 Quando a revisão do evento for promovida, o fan-out SHALL renderizar o corpo uma única vez por evento, formato de canal (`webhook_generic`, `slack`, `discord`, `teams`, `gchat`) e idioma, a partir do snapshot promovido e somente com os componentes públicos naquele momento, e SHALL gravá-lo no mesmo batch que cria as entregas, antes de qualquer tentativa. As retentativas SHALL reenviar esse mesmo corpo.

@@ -24,7 +24,7 @@ Um inscrito `PENDING` SHALL só passar a `ACTIVE` ao abrir o link de confirmaç�
 
 #### Scenario: Confirmação válida
 - **WHEN** o visitante abre o link de confirmação dentro do prazo
-- **THEN** o inscrito vira `ACTIVE`, `confirmed_at` é gravado e o token de confirmação é invalidado
+- **THEN** o inscrito vira `ACTIVE`, `confirmed_at` é gravado e a confirmação repetida não reativa o inscrito nem altera `confirmed_at`
 
 #### Scenario: Link expirado
 - **WHEN** o link é aberto 49 horas depois
@@ -43,7 +43,7 @@ Um inscrito `PENDING` SHALL só passar a `ACTIVE` ao abrir o link de confirmaç�
 - **THEN** a resposta é 404 sem indicar o motivo
 
 ### Requirement: Fila transacional de mensagens de inscrição
-O sistema SHALL enfileirar confirmações e reenvios de link de gerência numa fila própria gravada na mesma transação que cria ou atualiza o inscrito, drenada com os mesmos retentativa, backoff e lease das notificações, sem depender de revisão de snapshot e sem exigir inscrito `ACTIVE`. A fila SHALL deduplicar solicitações repetidas na mesma janela e SHALL NOT armazenar tokens. Se o inscrito for apagado, suas mensagens pendentes SHALL desaparecer.
+O sistema SHALL enfileirar confirmações e reenvios de link de gerência numa fila própria gravada na mesma transação que cria ou atualiza o inscrito, drenada com os mesmos retentativa, backoff e lease das notificações, sem depender de revisão de snapshot e sem exigir inscrito `ACTIVE`. A fila SHALL NOT armazenar tokens nem `link_version` (vale a versão atual a cada tentativa). Se o inscrito for apagado, suas mensagens pendentes SHALL desaparecer.
 
 #### Scenario: Atomicidade
 - **WHEN** a gravação da mensagem falha durante a inscrição
@@ -53,16 +53,31 @@ O sistema SHALL enfileirar confirmações e reenvios de link de gerência numa f
 - **WHEN** existe mensagem de confirmação pendente e nenhuma revisão de snapshot foi promovida
 - **THEN** a mensagem é enviada ao inscrito `PENDING`
 
+#### Scenario: Rejeição do destinatário na confirmação
+- **WHEN** o envio da confirmação a um inscrito `PENDING` falha como `recipient_rejected`
+- **THEN** o inscrito `PENDING` e a mensagem são apagados imediatamente, sem passar pelo contador de 3 rejeições, os contadores de abuso do endereço são apagados e `status_audit_log` registra `subscriber.removed` com o id interno e sem o e-mail
+
+#### Scenario: Rejeição no reenvio de link de gerência
+- **WHEN** o envio do link de gerência a um inscrito `ACTIVE` falha como `recipient_rejected`
+- **THEN** `permanent_failures` do inscrito aumenta em 1 e ele só é apagado na terceira rejeição consecutiva
+
+#### Scenario: Remoção sem chave de assinatura
+- **WHEN** não há chave de assinatura e o admin remove um inscrito pela aba "Inscritos"
+- **THEN** o registro é apagado e os contadores de abuso do endereço expiram em até 48 h, em vez de serem apagados na hora
+
 #### Scenario: Retentativa
 - **WHEN** o transporte falha de forma transitória no envio da confirmação
 - **THEN** a mensagem é reagendada com o backoff padrão
 
+### Requirement: Dedupe e expiração das mensagens de inscrição
+A fila SHALL deduplicar solicitações do mesmo tipo para o mesmo inscrito feitas dentro da janela de dedupe (padrão 10 minutos, `STATUS_SUBSCRIBE_DEDUPE_MINUTES`). Um clique deduplicado SHALL NOT consumir o limite por endereço. Cada mensagem SHALL ter `expires_at` (criação mais `STATUS_SUBSCRIBE_CONFIRM_TTL_HOURS`, padrão 48 h).
+
 #### Scenario: Clique repetido
-- **WHEN** o formulário é enviado duas vezes na mesma janela de dedupe
-- **THEN** existe uma única mensagem de confirmação
+- **WHEN** o formulário é enviado duas vezes para o mesmo endereço com 2 minutos de intervalo (janela de 10 minutos)
+- **THEN** existe uma única mensagem de confirmação e o contador por endereço aumentou apenas 1
 
 ### Requirement: Links assinados e regeneráveis
-Os links de confirmar, gerenciar e descadastrar SHALL ser tokens assinados por HMAC (propósito, id do inscrito, versão do link e, na confirmação, validade) com chave derivada de `STATUS_SECRETS_KEY` (ou `STATUS_TOTP_ENCRYPTION_KEY`), sem que o token seja persistido. Links de gerenciar e descadastrar SHALL ter identidade permanente: sem expiração e válidos enquanto o inscrito existir e a versão coincidir.
+Os links de confirmar, gerenciar e descadastrar SHALL ser tokens assinados por HMAC (propósito, id do inscrito, versão do link e, na confirmação, validade) com chave derivada por HKDF de `STATUS_SECRETS_KEY` (64 hex, sem fallback para `STATUS_TOTP_ENCRYPTION_KEY`), sem que o token seja persistido. Links de gerenciar e descadastrar SHALL ter identidade permanente: sem expiração e válidos enquanto o inscrito existir e a versão coincidir.
 
 #### Scenario: Propósito separado
 - **WHEN** o token de descadastro é usado na rota de confirmação
@@ -95,7 +110,7 @@ A validade do link de confirmação SHALL ser persistida por solicitação na me
 - **THEN** o link enviado é idêntico ao da tentativa anterior
 
 #### Scenario: Novo pedido
-- **WHEN** o visitante se inscreve de novo fora da janela de dedupe, 24 horas depois
+- **WHEN** o visitante se inscreve de novo fora da janela de dedupe de 10 minutos, 24 horas depois
 - **THEN** o novo e-mail traz um token diferente com prazo contado de novo e o link anterior continua válido até seu vencimento
 
 #### Scenario: Link anterior vencido
@@ -210,7 +225,7 @@ Contadores de abuso chaveados por HMAC SHALL ser retidos no máximo 48 horas e S
 - **THEN** nenhuma coluna persistida contém o IP em claro (apenas chave de rate limit em hash)
 
 ### Requirement: Administração de inscritos
-O admin autenticado SHALL poder ver a contagem de inscritos (ativos e pendentes), listar com paginação, buscar por trecho do e-mail e remover um inscrito. O limite máximo SHALL ser configurável por `STATUS_MAX_SUBSCRIBERS` (padrão 1000). Ao atingir o limite, novas inscrições SHALL ser recusadas com mensagem genérica de indisponibilidade.
+O admin autenticado SHALL poder ver a contagem de inscritos (ativos e pendentes), listar com paginação, buscar por trecho do e-mail e remover um inscrito, **inclusive quando `emailEnabled` é falso** (direito de exclusão). A aba SHALL exibir instruções de configuração quando o e-mail estiver desativado. O limite máximo SHALL ser configurável por `STATUS_MAX_SUBSCRIBERS` (padrão 1000). Ao atingir o limite, novas inscrições SHALL ser recusadas com mensagem genérica de indisponibilidade.
 
 #### Scenario: Busca
 - **WHEN** o admin busca por `ana@`
@@ -251,7 +266,7 @@ O sistema SHALL aplicar, na ordem: validação de `Origin`; honeypot (campo ocul
 O sistema SHALL aplicar limite por IP (padrão 5 por 10 minutos) e limite por endereço (padrão 3 e-mails por 24 horas, contando todo e-mail disparado pelo formulário, inclusive links de gerência a endereços ativos), com chaves HMAC e contadores atômicos.
 
 #### Scenario: Abuso contra endereço ativo
-- **WHEN** o formulário é enviado 4 vezes para um endereço `ACTIVE`
+- **WHEN** o formulário é enviado 4 vezes, com 15 minutos de intervalo entre cada envio, para um endereço `ACTIVE`
 - **THEN** no máximo 3 links de gerência são enviados e as respostas são idênticas
 
 #### Scenario: Concorrência
@@ -317,3 +332,14 @@ Antes de CADA envio de e-mail, o sistema SHALL marcar a entrega `skipped` se o i
 #### Scenario: Eliminação do inscrito
 - **WHEN** um inscrito com entrega pendente é apagado
 - **THEN** a entrega dele não existe mais e o conteúdo compartilhado permanece para os demais
+
+### Requirement: Aviso e rótulo da flag de notificação com e-mail
+O formulário de abertura, atualização e manutenção SHALL rotular a flag como "Notificar inscritos (e-mail e webhooks)" (padrão ligado) e SHALL avisar, sem bloquear, quando não houver canal ativo, contando inscritos `ACTIVE` quando `emailEnabled` for verdadeiro além dos webhooks ativos.
+
+#### Scenario: Só inscritos ativos
+- **WHEN** não há webhook ativo, `emailEnabled` é verdadeiro e existe 1 inscrito `ACTIVE`
+- **THEN** o formulário não exibe o aviso de ausência de canal
+
+#### Scenario: Nenhum canal
+- **WHEN** não há webhook ativo e `emailEnabled` é falso, ou é verdadeiro sem inscritos `ACTIVE`
+- **THEN** o formulário exibe o aviso informativo e a publicação ocorre normalmente

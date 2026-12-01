@@ -8,7 +8,7 @@ O admin autenticado SHALL cadastrar, editar, ativar/desativar e remover destinos
 - **THEN** a resposta é 401
 
 ### Requirement: Exposição mínima de segredos de webhook
-A listagem SHALL mostrar apenas o host da URL e os 4 últimos caracteres do segredo. O segredo do tipo `generic` SHALL ser exibido por inteiro uma única vez, na criação. Criar destino sem chave de cifragem configurada (`STATUS_SECRETS_KEY`, com fallback para `STATUS_TOTP_ENCRYPTION_KEY`) SHALL ser recusado.
+A listagem SHALL mostrar apenas o host da URL e os 4 últimos caracteres do segredo. O segredo do tipo `generic` SHALL ser exibido por inteiro uma única vez, na criação. Criar destino sem chave de cifragem válida SHALL ser recusado.
 
 #### Scenario: Criação de destino genérico
 - **WHEN** o admin cadastra um destino `generic` com URL HTTPS válida
@@ -19,8 +19,35 @@ A listagem SHALL mostrar apenas o host da URL e os 4 últimos caracteres do segr
 - **THEN** URL e segredo não aparecem em texto claro
 
 #### Scenario: Sem chave de cifragem
-- **WHEN** nem `STATUS_SECRETS_KEY` nem `STATUS_TOTP_ENCRYPTION_KEY` estão configuradas
-- **THEN** o cadastro retorna erro explicando a configuração necessária
+- **WHEN** `STATUS_SECRETS_KEY` não está configurada
+- **THEN** o cadastro retorna erro explicando a configuração necessária e `STATUS_TOTP_ENCRYPTION_KEY` não é usada como substituta
+
+#### Scenario: Chave malformada
+- **WHEN** `STATUS_SECRETS_KEY` está definida mas não tem 64 caracteres hexadecimais
+- **THEN** a inicialização (Node) ou o primeiro uso (Worker) falha com erro claro
+
+#### Scenario: Processo sobe sem chave
+- **WHEN** `STATUS_SECRETS_KEY` está ausente
+- **THEN** o processo sobe normalmente, a página, os feeds e o admin funcionam, e apenas o cadastro e o envio de webhook são recusados com erro explicativo
+
+### Requirement: Cifragem autenticada e troca da chave
+URL e segredo SHALL ser cifrados com AES-GCM usando subchave derivada por HKDF de `STATUS_SECRETS_KEY` (`info` `status-webhook-secrets-v1`), com o id do webhook como dado autenticado e o identificador da subchave (`key_id`) gravado junto do texto cifrado. Após a troca da chave, os destinos gravados com outro `key_id` SHALL ser sinalizados no admin e SHALL exigir reentrada de URL e segredo; suas entregas SHALL falhar com classe `secret_unreadable`, nunca em silêncio.
+
+#### Scenario: Texto cifrado trocado entre destinos
+- **WHEN** o texto cifrado de um destino é copiado para outro registro
+- **THEN** a decifragem falha por divergência do dado autenticado
+
+#### Scenario: Chave trocada
+- **WHEN** `STATUS_SECRETS_KEY` é trocada e existem destinos gravados com a chave anterior
+- **THEN** o admin exibe aviso por destino pedindo reentrada, as entregas desses destinos ficam `failed` com `secret_unreadable` e log sanitizado, e os demais destinos seguem normais
+
+#### Scenario: Destino ilegível não conta como falha
+- **WHEN** as entregas de um destino `secret_unreadable` falham 10 vezes
+- **THEN** `consecutive_failures` não aumenta e o destino não é desativado automaticamente
+
+#### Scenario: Reentrada
+- **WHEN** o admin reentra URL e segredo de um destino sinalizado
+- **THEN** o destino é regravado com o `key_id` atual e volta a receber eventos novos
 
 ### Requirement: Filtros por componente e tipo de evento
 Um evento SHALL gerar entrega para um destino somente se o tipo do evento estiver entre os tipos do destino e o destino for "todos os componentes" ou compartilhar ao menos um componente afetado. Eventos com `notifySubscribers` falso SHALL NOT gerar entrega.
