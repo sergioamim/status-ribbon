@@ -60,7 +60,7 @@ export function StatusDocument({ brand = defaultBrand, route, title, noindex, ch
     <body className={publicOverview ? "status-overview" : undefined}><a className="skip-link" href="#status-main">{t.skip}</a><Header brand={brand} route={route} adminEmail={adminEmail} />
       <main id="status-main" className="shell main-content">{children}</main>
       {adminEmail === undefined && <footer className="shell site-footer">
-        <a className="site-footer-project" href="https://github.com/sergioamim/status-ribbon" aria-label={t.projectLink}>
+        <a className="site-footer-project" href="https://github.com/sergioamim/statusok" aria-label={t.projectLink}>
           <img src="/brand/status-ribbon.webp" alt="" width={192} height={42} loading="lazy" />
           <span>
             <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">

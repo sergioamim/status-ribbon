@@ -16,8 +16,8 @@
   <a href="#quick-start-with-docker"><img src="https://img.shields.io/badge/Docker-Compose-1D63ED?logo=docker&amp;logoColor=white" alt="Docker Compose"></a>
   <a href="#cloudflare-workers"><img src="https://img.shields.io/badge/Cloudflare-Workers-AE4912?logo=cloudflare&amp;logoColor=white" alt="Cloudflare Workers"></a>
   <a href="#development"><img src="https://img.shields.io/badge/Node.js-22.13%2B-2E703B?logo=nodedotjs&amp;logoColor=white" alt="Node.js 22.13 or later"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/sergioamim/status-ribbon?color=6E53A2" alt="MIT License"></a>
-  <a href="https://github.com/sergioamim/status-ribbon/stargazers"><img src="https://img.shields.io/github/stars/sergioamim/status-ribbon?logo=github&amp;color=596778" alt="GitHub stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/sergioamim/statusok?color=6E53A2" alt="MIT License"></a>
+  <a href="https://github.com/sergioamim/statusok/stargazers"><img src="https://img.shields.io/github/stars/sergioamim/statusok?logo=github&amp;color=596778" alt="GitHub stars"></a>
 </p>
 
 <p align="center">
@@ -55,8 +55,8 @@
 You need Git, Docker, Docker Compose v2, and a POSIX shell with OpenSSL. The example starts a local instance with one manually managed component.
 
 ```sh
-git clone https://github.com/sergioamim/status-ribbon.git
-cd status-ribbon
+git clone https://github.com/sergioamim/statusok.git
+cd statusok
 cp status.config.example.yaml config/status.config.yaml
 cp .env.example .env
 openssl rand -hex 32
@@ -84,8 +84,8 @@ You need Node.js **22.13 or later**, npm, and a Cloudflare account with Workers,
 ### Run locally
 
 ```sh
-git clone https://github.com/sergioamim/status-ribbon.git
-cd status-ribbon
+git clone https://github.com/sergioamim/statusok.git
+cd statusok
 npm ci
 cp status.config.example.yaml config/status.config.yaml
 npm run build

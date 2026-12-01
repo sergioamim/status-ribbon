@@ -1,6 +1,6 @@
 ## Convenções
 
-- Repositório único do StatusOK (`status-ribbon`). Cada wave vira um PR. **Ordem: W1 -> W2** (a W2 depende da W1). A migration é única e está na W1 (o migrador Node exige histórico prefixo ordenado); a W2 não tem migration.
+- Repositório único do StatusOK (`statusok`). Cada wave vira um PR. **Ordem: W1 -> W2** (a W2 depende da W1). A migration é única e está na W1 (o migrador Node exige histórico prefixo ordenado); a W2 não tem migration.
 - Esta change é a base de `webhooks-de-saida` e, depois, `inscritos-por-email`; ambas dependem dela.
 - Tarefas ordenadas por dependência: migration -> domínio/backend -> contrato/rotas -> admin/página pública -> testes -> docs.
 - Testes: `vitest` em `tests/`; cobrir Workers (adapters D1/KV/DO simulados, como `platform-adapters.test.ts`) e Node (SQLite real em **arquivo temporário com WAL**; `:memory:` não serve porque `SqliteStorageAdapter` exige `journal_mode = WAL`). Cada cenário das specs vira ao menos um teste.

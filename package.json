@@ -2,7 +2,7 @@
   "name": "status-ribbon",
   "version": "0.1.0",
   "description": "A self-hosted status page with uptime history and incident management.",
-  "repository": "github:sergioamim/status-ribbon",
+  "repository": "github:sergioamim/statusok",
   "private": true,
   "type": "module",
   "license": "MIT",

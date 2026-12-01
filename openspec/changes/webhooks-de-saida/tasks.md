@@ -1,6 +1,6 @@
 ## Convenções
 
-- Repositório único do StatusOK (`status-ribbon`). Cada wave vira um PR. **Depende da change `feeds-e-ciclo-de-incidentes` concluída** (migration `0010`, eventos de manutenção, snapshot aditivo, feeds). **Ordem: W1 -> W2** (a W2 depende da W1). A migration é única e está na W1; a W2 não tem migration.
+- Repositório único do StatusOK (`statusok`). Cada wave vira um PR. **Depende da change `feeds-e-ciclo-de-incidentes` concluída** (migration `0010`, eventos de manutenção, snapshot aditivo, feeds). **Ordem: W1 -> W2** (a W2 depende da W1). A migration é única e está na W1; a W2 não tem migration.
 - A change `inscritos-por-email` depende desta (usa a outbox).
 - Tarefas ordenadas por dependência: migration -> domínio/backend -> contrato/rotas -> admin -> testes -> docs.
 - Testes: `vitest` em `tests/`; cobrir Workers (adapters D1/KV/DO simulados, como `platform-adapters.test.ts`) e Node (SQLite real em **arquivo temporário com WAL**). Cada cenário das specs vira ao menos um teste.

@@ -78,7 +78,7 @@ describe("public status SSR", () => {
     expect(html).not.toContain("Aviso fora dos últimos 7 dias");
     expect(html).toContain('href="/history">Mostrar histórico de avisos');
     const footer = html.match(/<\/main>(<footer\b.*?<\/footer>)/s)?.[1];
-    expect(footer).toContain('href="https://github.com/sergioamim/status-ribbon" aria-label="StatusRibbon no GitHub"');
+    expect(footer).toContain('href="https://github.com/sergioamim/statusok" aria-label="StatusRibbon no GitHub"');
     expect(footer).toContain('src="/brand/status-ribbon.webp"');
     expect(footer).toContain('<svg aria-hidden="true" viewBox="0 0 16 16"');
     expect(html).toContain('<link rel="icon" href="/brand/statusok/favicon/favicon.svg" type="image/svg+xml"/>');
@@ -178,7 +178,7 @@ describe("public status SSR", () => {
 
   it("renders localized branding and timestamps deterministically across server timezone changes", () => {
     const source: PublicStatusSnapshot = { ...snapshot, brand: { name: "Northern Observatory", subtitle: "Service reliability", logoLight: "https://assets.example.test/northern.svg", logoDark: "/brand/northern-dark.svg", defaultTheme: "dark", locale: "en", timezone: "America/Sao_Paulo", palette: { operational: "#298050" } } };
-    expect(render({ kind: "history-month" }, source)).toContain('href="https://github.com/sergioamim/status-ribbon" aria-label="StatusRibbon on GitHub"');
+    expect(render({ kind: "history-month" }, source)).toContain('href="https://github.com/sergioamim/statusok" aria-label="StatusRibbon on GitHub"');
     const originalTimezone = process.env.TZ;
     try {
       process.env.TZ = "Pacific/Honolulu";
@@ -205,7 +205,7 @@ describe("public status SSR", () => {
 
   it("renders the protected shell with a native theme action and reduced motion styling", () => {
     const html = renderPage(createElement(AdminPage, { email: "operator@status.example", csrf: "csrf-token" }));
-    expect(html).not.toContain('href="https://github.com/sergioamim/status-ribbon"');
+    expect(html).not.toContain('href="https://github.com/sergioamim/statusok"');
     expect(html).toContain("Operação protegida");
     expect(html).toContain('data-csrf="csrf-token"');
     expect(html).toContain('id="status-theme-toggle"');

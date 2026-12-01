@@ -1,6 +1,6 @@
 ## Why
 
-O StatusOK (repositório `status-ribbon`) mostra o estado dos serviços, mas só avisa o público por duas vias: a página consultada ativamente e Web Push de indisponibilidade. Este é o Nível 1 de um benchmark contra o Instatus, restrito ao que é mais fácil e de custo zero: **sem provedor pago, sem fila de envio e sem segredos**. Entrega feeds RSS/Atom (qualquer leitor ou automação pode acompanhar a página) e torna o trabalho do operador mais rápido (impacto por componente, atualização sem troca de estado, estado inicial, modelos). Integrações ativas (webhooks, e-mail) ficam nas changes `webhooks-de-saida` e `inscritos-por-email`, que dependem desta.
+O StatusOK (repositório `statusok`) mostra o estado dos serviços, mas só avisa o público por duas vias: a página consultada ativamente e Web Push de indisponibilidade. Este é o Nível 1 de um benchmark contra o Instatus, restrito ao que é mais fácil e de custo zero: **sem provedor pago, sem fila de envio e sem segredos**. Entrega feeds RSS/Atom (qualquer leitor ou automação pode acompanhar a página) e torna o trabalho do operador mais rápido (impacto por componente, atualização sem troca de estado, estado inicial, modelos). Integrações ativas (webhooks, e-mail) ficam nas changes `webhooks-de-saida` e `inscritos-por-email`, que dependem desta.
 
 ## What Changes
 
