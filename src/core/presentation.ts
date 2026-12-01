@@ -24,7 +24,7 @@ const pt = {
   demo: "Resposta de exemplo", copy: "Copiar JSON", copied: "JSON copiado.", copyError: "Não foi possível copiar. Selecione o JSON para copiá-lo manualmente.",
   routeName: "Rotas disponíveis", historyApi: "Use o número da página no lugar de :page.", incidentApi: "Use o identificador do incidente no lugar de :id.",
   dark: "Usar tema escuro", light: "Usar tema claro", navigation: "Status",
-  projectLink: "StatusRibbon no GitHub",
+  projectLink: "StatusOK no GitHub",
   hiddenCoverage: "Sem cobertura confirmada", maintenanceEnd: "Fim programado", cancelledAt: "Manutenção cancelada",
 };
 
@@ -50,7 +50,7 @@ const en: Record<keyof typeof pt, string> = {
   demo: "Example response", copy: "Copy JSON", copied: "JSON copied.", copyError: "Could not copy. Select the JSON to copy it manually.",
   routeName: "Available endpoints", historyApi: "Replace :page with the page number.", incidentApi: "Replace :id with the incident identifier.",
   dark: "Switch to dark theme", light: "Switch to light theme", navigation: "Status",
-  projectLink: "StatusRibbon on GitHub",
+  projectLink: "StatusOK on GitHub",
   hiddenCoverage: "Coverage unconfirmed", maintenanceEnd: "Scheduled end", cancelledAt: "Maintenance cancelled",
 };
 

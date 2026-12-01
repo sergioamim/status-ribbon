@@ -163,7 +163,7 @@ small,.meta{font-size:.875rem;color:var(--muted)}
 .copy-feedback{margin:.35rem 0;color:var(--muted);min-height:1.3em}
 .site-footer{display:flex;justify-content:center;border-top:1px solid var(--border);padding-block:1rem 1.5rem}
 .site-footer-project{display:inline-flex;flex-direction:column;align-items:center;gap:.45rem;max-width:100%;padding:.25rem;border-radius:.6rem;color:var(--muted);font-size:.75rem;font-weight:600;text-decoration:none}
-.site-footer-project img{display:block;width:min(12rem,75vw);height:auto;aspect-ratio:32/7;object-fit:cover;border-radius:.375rem}
+.site-footer-project .brand-alternate img{width:min(12rem,75vw);height:auto}
 .site-footer-project span{display:inline-flex;align-items:center;gap:.35rem}
 .site-footer-project:hover{color:var(--fg)}
 .site-footer-project:hover span{text-decoration:underline}

@@ -78,8 +78,9 @@ describe("public status SSR", () => {
     expect(html).not.toContain("Aviso fora dos últimos 7 dias");
     expect(html).toContain('href="/history">Mostrar histórico de avisos');
     const footer = html.match(/<\/main>(<footer\b.*?<\/footer>)/s)?.[1];
-    expect(footer).toContain('href="https://github.com/sergioamim/statusok" aria-label="StatusRibbon no GitHub"');
-    expect(footer).toContain('src="/brand/status-ribbon.webp"');
+    expect(footer).toContain('href="https://github.com/sergioamim/statusok" aria-label="StatusOK no GitHub"');
+    expect(footer).toContain('class="brand-light" src="/brand/statusok/svg/statusok-logo-light.svg"');
+    expect(footer).toContain('class="brand-dark" src="/brand/statusok/svg/statusok-logo-dark.svg"');
     expect(footer).toContain('<svg aria-hidden="true" viewBox="0 0 16 16"');
     expect(html).toContain('<link rel="icon" href="/brand/statusok/favicon/favicon.svg" type="image/svg+xml"/>');
     expect(html).toContain('<link rel="apple-touch-icon" href="/brand/statusok/favicon/apple-touch-icon.png"/>');
@@ -178,7 +179,7 @@ describe("public status SSR", () => {
 
   it("renders localized branding and timestamps deterministically across server timezone changes", () => {
     const source: PublicStatusSnapshot = { ...snapshot, brand: { name: "Northern Observatory", subtitle: "Service reliability", logoLight: "https://assets.example.test/northern.svg", logoDark: "/brand/northern-dark.svg", defaultTheme: "dark", locale: "en", timezone: "America/Sao_Paulo", palette: { operational: "#298050" } } };
-    expect(render({ kind: "history-month" }, source)).toContain('href="https://github.com/sergioamim/statusok" aria-label="StatusRibbon on GitHub"');
+    expect(render({ kind: "history-month" }, source)).toContain('href="https://github.com/sergioamim/statusok" aria-label="StatusOK on GitHub"');
     const originalTimezone = process.env.TZ;
     try {
       process.env.TZ = "Pacific/Honolulu";
